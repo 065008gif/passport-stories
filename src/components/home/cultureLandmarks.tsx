@@ -22,7 +22,7 @@ function rnd(seed: number) {
 export const LM = {
   eye: { x: 462, y: 516, r: 68, caps: 32 },
   eiffel: { x: 568, base: 606, top: 370, w: 47 },
-  opera: { x: 1104, base: 664, dx: 40 },
+  opera: { x: 1104, base: 636 },
   supertrees: [
     [1212, 728, 236, 48],
     [1284, 716, 304, 62],
@@ -37,16 +37,20 @@ export const LM = {
     [1352, 608],
   ] as [number, number][],
   chalets: [
-    [1494, 604, 40],
-    [1552, 596, 52],
-    [1612, 590, 40],
+    [1494, 574, 40],
+    [1552, 570, 52],
+    [1612, 566, 40],
   ] as [number, number, number][],
-  flag: { x: 1520, base: 604, top: 560 },
+  flag: { x: 1522, base: 576, top: 534 },
   chimneys: [
-    [1502, 574],
-    [1566, 556],
-    [1618, 562],
+    [1502, 544],
+    [1566, 530],
+    [1618, 538],
   ] as [number, number][],
+  // the promenade along the far shore: lamps (world x) and the stretch people stroll along in front of the landmarks
+  lamps: [-240, -120, 0, 120, 236, 352, 506, 636, 760, 884, 1008, 1068],
+  stroll: [352, 592] as [number, number],
+  villagePath: [1480, 1636] as [number, number],
 };
 
 /* the quadratic Skyway curve, t in 0..1 over the whole walk */
@@ -119,6 +123,10 @@ export function LandmarkDefs() {
         <stop offset=".55" stopColor="#94522a" />
         <stop offset="1" stopColor="#5c2e18" />
       </linearGradient>
+      <linearGradient id="lm-park" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#3a8a74" />
+        <stop offset="1" stopColor="#1a4a48" />
+      </linearGradient>
       <linearGradient id="lm-terrace" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor="#62bc8a" />
         <stop offset=".45" stopColor="#2f7f62" />
@@ -171,15 +179,6 @@ export function LondonEye() {
   }
   return (
     <g data-spot="londoneye" className="cw-spot">
-      {/* the Thames embankment */}
-      <path d="M352,600 L520,598 L520,608 L352,610 Z" fill="#4c3f82" />
-      <path d="M352,600 L520,598" stroke="#cbb8ff" strokeWidth="1.2" opacity=".7" />
-      {Array.from({ length: 12 }, (_, k) => (
-        <g key={k}>
-          <rect x={358 + k * 14} y={592} width=".8" height="7" fill="#d8ccff" opacity=".7" />
-          <circle cx={358.4 + k * 14} cy={591.5} r="1.1" fill="#fff0c4" />
-        </g>
-      ))}
       {/* back stays */}
       <path d={`M${x},${y} L${x + 52},600 M${x},${y} L${x + 34},600`} stroke="#c8baff" strokeWidth=".9" opacity=".55" />
       {/* the wheel: soft light, cable spokes, a double rim joined by a truss */}
@@ -203,11 +202,6 @@ export function LondonEye() {
       {/* boarding pier */}
       <path d={`M${x - 16},${y + r + 3} L${x + 16},${y + r + 3} L${x + 20},${y + r + 9} L${x - 20},${y + r + 9} Z`} fill="#8e7cd0" />
       <path d={`M${x - 16},${y + r + 3} L${x + 16},${y + r + 3}`} stroke="#fff0c8" strokeWidth="1" />
-      {/* evening walkers on the embankment */}
-      <Person x={372} y={599} h={13} l={LOOKS.londoner} pose="walk" />
-      <Person x={381} y={599} h={12} l={LOOKS.londonerCoat} pose="walk" phase={1} />
-      <Person x={500} y={598} h={12.5} l={LOOKS.visitorB} pose="point" facing={-1} />
-      <Person x={510} y={598} h={9} l={LOOKS.visitorC} />
     </g>
   );
 }
@@ -346,16 +340,15 @@ export const OPERA_SHELLS_FRONT: Shell[] = [
 export function OperaHouse() {
   const by = LM.opera.base;
   return (
-    <g data-spot="opera" className="cw-spot" transform={`translate(${LM.opera.dx} 0)`}>
+    <g data-spot="opera" className="cw-spot">
+      <g transform="translate(200.4 71.6) scale(.85)">
       {/* the reflection, broken up by the canvas ripples */}
-      <g opacity=".2" transform={`translate(0 ${by * 2 + 40}) scale(1 -1)`}>
+      <g opacity=".2" transform={`translate(0 ${by * 2 + 80}) scale(1 -1)`}>
         {[...OPERA_SHELLS_BACK, ...OPERA_SHELLS_FRONT].map((s, i) => (
           <ShellPath key={i} s={s} by={by} />
         ))}
       </g>
       {/* Bennelong Point: the quay wall, the podium and the monumental steps */}
-      <path d="M944,690 L1158,682 L1210,688 L1210,708 L1150,710 L940,712 Z" fill="url(#lm-quay)" />
-      <path d="M944,690 L1158,682 L1210,688" fill="none" stroke="#e0d4ff" strokeWidth="1.4" opacity=".7" />
       <path d="M960,664 L1160,660 L1168,684 L952,690 Z" fill="url(#lm-podium)" />
       <path d="M960,664 L1160,660" stroke="#fff2d0" strokeWidth="1.3" />
       {Array.from({ length: 6 }, (_, k) => (
@@ -371,10 +364,12 @@ export function OperaHouse() {
         <ShellPath key={i} s={s} by={by} />
       ))}
       {/* people on the forecourt and the steps */}
-      <Person x={958} y={688} h={15} l={LOOKS.sydney} pose="wave" />
+      <Person x={958} y={688} h={17} l={LOOKS.sydney} pose="wave" />
       <Person x={968} y={687} h={14} l={LOOKS.visitorB} facing={-1} />
-      <Person x={1146} y={661} h={13} l={LOOKS.visitorA} pose="walk" facing={-1} />
-      <Person x={1156} y={661} h={12} l={LOOKS.visitorC} pose="walk" facing={-1} phase={1} />
+      </g>
+      <Person x={1150} y={624} h={12} l={LOOKS.visitorA} pose="walk" facing={-1} />
+      <Person x={1160} y={625} h={11} l={LOOKS.visitorC} pose="walk" facing={-1} phase={1} />
+      <Person x={1216} y={618} h={11.5} l={LOOKS.londoner} pose="point" />
     </g>
   );
 }
@@ -456,37 +451,40 @@ function Chalet({ x, y, w }: { x: number; y: number; w: number }) {
   );
 }
 
-export function SwissVillage() {
+export function AlpineHillside() {
   const { flag } = LM;
   return (
     <g data-spot="village" className="cw-spot">
-      {/* the terrace beneath the mountain: grass, a dry-stone wall and a path */}
-      <path d="M1436,650 C1462,622 1500,606 1548,598 C1610,588 1690,582 1770,582 C1830,582 1876,586 1900,590 L1900,668 L1436,668 Z" fill="url(#lm-terrace)" />
-      <path d="M1436,650 C1462,622 1500,606 1548,598 C1610,588 1690,582 1770,582 C1830,582 1876,586 1900,590" fill="none" stroke="#c8ffd8" strokeWidth="1.6" opacity=".6" />
-      <path d="M1452,640 C1520,628 1620,622 1720,620 C1800,619 1860,620 1900,622" fill="none" stroke="#7a7698" strokeWidth="6" />
-      <path d="M1452,637 C1520,625 1620,619 1720,617 C1800,616 1860,617 1900,619" fill="none" stroke="#c6c0e0" strokeWidth="1.2" opacity=".8" />
-      {Array.from({ length: 30 }, (_, k) => (
-        <path key={k} d={`M${1460 + k * 15},${638 - Math.min(k, 18) * 0.6} l0,5`} stroke="#4e4a70" strokeWidth=".7" />
+      {/* the hillside rising from the end of the promenade to the foot of the mountain */}
+      <path d="M1040,608 C1150,600 1260,588 1360,578 C1460,568 1540,560 1620,556 C1720,550 1820,546 1900,544 L1900,614 L1040,614 Z" fill="url(#lm-terrace)" />
+      <path d="M1040,608 C1150,600 1260,588 1360,578 C1460,568 1540,560 1620,556 C1720,550 1820,546 1900,544" fill="none" stroke="#c8ffd8" strokeWidth="1.5" opacity=".55" />
+      {['M1200,604 C1300,596 1400,590 1500,586 C1600,582 1700,578 1900,574', 'M1420,596 C1560,590 1700,588 1900,586'].map((d, i) => (
+        <path key={i} d={d} fill="none" stroke="#9ef0c0" strokeWidth="1" opacity=".22" />
       ))}
-      {/* stone steps down to the water and the winding path between the chalets */}
-      {Array.from({ length: 5 }, (_, k) => (
-        <rect key={k} x={1474 - k * 3} y={626 + k * 5} width="12" height="2.4" rx=".8" fill="#d8d0ea" opacity=".85" />
+      {/* the path from the promenade up through the meadow to the village */}
+      <path d="M1072,602 C1140,600 1200,598 1250,592 C1310,586 1340,594 1380,586 C1420,578 1440,584 1470,578 C1500,572 1530,574 1560,570 C1590,566 1620,568 1650,562" fill="none" stroke="#ecdcb4" strokeWidth="2.4" strokeLinecap="round" opacity=".9" />
+      {[1262, 1350, 1440].map((x, k) => (
+        <g key={x}>
+          <rect x={x - 0.5} y={588 - k * 5 - 8} width="1" height="8" fill="#5a4a6a" />
+          <circle cx={x} cy={588 - k * 5 - 8.5} r="1.2" fill="#fff0c4" />
+        </g>
       ))}
-      <path d="M1486,624 C1500,616 1520,614 1532,608 C1546,602 1566,604 1584,600 C1606,595 1626,596 1650,592" fill="none" stroke="#ecdcb4" strokeWidth="3.2" strokeLinecap="round" opacity=".9" />
-      {/* pines and shrubs */}
-      <Pine x={1456} y={642} h={30} />
-      <Pine x={1468} y={640} h={22} />
-      <Pine x={1642} y={590} h={26} />
-      <Pine x={1662} y={590} h={34} />
-      <Pine x={1700} y={586} h={28} />
-      <Pine x={1760} y={586} h={36} />
-      <Pine x={1800} y={588} h={26} />
-      <Pine x={1850} y={590} h={38} />
+      <Pine x={1300} y={594} h={20} />
+      <Pine x={1318} y={593} h={15} />
+      <Pine x={1440} y={582} h={26} />
+      <Pine x={1460} y={580} h={19} />
+      <Pine x={1652} y={566} h={24} />
+      <Pine x={1672} y={564} h={32} />
+      <Pine x={1710} y={560} h={26} />
+      <Pine x={1770} y={556} h={34} />
+      <Pine x={1810} y={556} h={24} />
+      <Pine x={1860} y={554} h={36} />
       {[
-        [1530, 612, '#ff6a8a'],
-        [1586, 604, '#ffd25a'],
-        [1630, 598, '#ffffff'],
-        [1512, 616, '#b48cff'],
+        [1530, 580, '#ff6a8a'],
+        [1586, 574, '#ffd25a'],
+        [1636, 570, '#ffffff'],
+        [1508, 584, '#b48cff'],
+        [1400, 590, '#ff9ad0'],
       ].map(([sx, sy, c], i) => (
         <g key={i}>
           <ellipse cx={sx as number} cy={sy as number} rx="6" ry="3.6" fill="#2a6a4a" />
@@ -507,12 +505,111 @@ export function SwissVillage() {
       {/* the flagpole (the flag itself flutters on the canvas) */}
       <rect x={flag.x - 0.8} y={flag.top} width="1.6" height={flag.base - flag.top} fill="#f1e8da" />
       <circle cx={flag.x} cy={flag.top - 1} r="1.4" fill="#ffd27a" />
-      {/* villagers */}
-      <Person x={1512} y={606} h={21} l={LOOKS.dirndl} pose="wave" facing={-1} />
-      <Person x={1538} y={608} h={22} l={LOOKS.swissMan} pose="walk" facing={-1} />
-      <Person x={1546} y={608} h={14} l={LOOKS.swissChild} pose="walk" facing={-1} phase={1} />
-      <Person x={1590} y={598} h={20} l={LOOKS.dirndl} pose="hold" facing={1} />
-      <Person x={1600} y={598} h={21} l={LOOKS.swissMan} pose="point" facing={-1} />
+      {/* villagers talking outside the chalets */}
+      <Person x={1512} y={578} h={20} l={LOOKS.dirndl} pose="wave" facing={-1} />
+      <Person x={1584} y={572} h={19} l={LOOKS.dirndl} pose="hold" facing={1} />
+      <Person x={1594} y={572} h={20} l={LOOKS.swissMan} pose="point" facing={-1} />
+      <Person x={1534} y={578} h={13} l={LOOKS.swissChild} pose="wave" />
+    </g>
+  );
+}
+
+/* ================================ THE PROMENADE ================================ */
+/* parkland and trees behind the far-shore promenade (drawn behind the landmarks) */
+export function PromenadeBack() {
+  const trees: [number, number][] = [
+    [-270, 12], [-226, 9], [-180, 13], [-110, 10], [-60, 12], [-10, 9], [50, 13], [110, 10], [170, 12], [232, 9], [290, 12], [336, 8],
+    [618, 9], [650, 12], [706, 10], [742, 13], [800, 9], [846, 12], [910, 10], [960, 13], [1020, 10],
+  ];
+  return (
+    <g>
+      <path d="M-300,598 C-120,584 80,580 280,588 C420,594 520,588 640,584 C760,578 880,582 1000,590 C1040,594 1070,598 1090,604 L1090,606 L-300,606 Z" fill="url(#lm-park)" />
+      <path d="M-300,598 C-120,584 80,580 280,588 C420,594 520,588 640,584 C760,578 880,582 1000,590" fill="none" stroke="#a8f0d0" strokeWidth="1" opacity=".35" />
+      {trees.map(([x, r], i) => (
+        <g key={i}>
+          <rect x={x - 0.9} y={598 - r * 0.6} width="1.8" height={r * 0.6} fill="#2a1e30" />
+          <path d={`M${x - r},${598 - r * 0.55} C${x - r * 1.05},${598 - r * 1.6} ${x - r * 0.2},${598 - r * 2.1} ${x + r * 0.2},${598 - r * 1.9} C${x + r},${598 - r * 1.85} ${x + r * 1.1},${598 - r} ${x + r},${598 - r * 0.55} Z`} fill={i % 3 ? '#1d5a4c' : '#24685a'} />
+          <path d={`M${x - r * 0.8},${598 - r * 1.1} C${x - r * 0.7},${598 - r * 1.7} ${x - r * 0.1},${598 - r * 1.95} ${x + r * 0.25},${598 - r * 1.8}`} fill="none" stroke="#7ad8b0" strokeWidth="1.1" opacity=".5" />
+          {i % 4 === 1 && <circle cx={x + r * 0.3} cy={598 - r * 1.2} r={r * 0.22} fill="#ffb8d8" opacity=".55" />}
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/* the walkway, balustrade, quay wall, lamps, cafés and strollers (drawn in front of the landmarks) */
+export function PromenadeFront() {
+  const cafe = (x: number, c: string) => (
+    <g>
+      <rect x={x - 9} y={590} width="18" height="8" fill="#f0d6bc" />
+      <rect x={x - 6} y={592} width="5" height="4" fill="#ffd27a" />
+      <rect x={x + 1} y={592} width="5" height="6" fill="#6a3a2a" />
+      <path d={`M${x - 11},${590} L${x - 9},${585} L${x + 9},${585} L${x + 11},${590} Z`} fill={c} />
+      {[-7, -3, 1, 5].map((d) => (
+        <path key={d} d={`M${x + d},${585} L${x + d + 1.6},${585} L${x + d + 2.2},${590} L${x + d + 0.2},${590} Z`} fill="#fff6ec" />
+      ))}
+      {[-18, 15].map((d) => (
+        <g key={d}>
+          <rect x={x + d - 0.3} y={591} width=".6" height="7" fill="#4a3a4a" />
+          <path d={`M${x + d - 4},${592} Q${x + d},${588} ${x + d + 4},${592} Z`} fill={c} opacity=".9" />
+          <rect x={x + d - 2} y={596} width="4" height=".8" fill="#e8dcc8" />
+        </g>
+      ))}
+    </g>
+  );
+  return (
+    <g>
+      {/* paving, balustrade and the quay wall */}
+      <path d="M-300,597 L1090,597 L1094,602 L-300,602 Z" fill="#bfaee6" opacity=".55" />
+      <path d="M-300,602 L1094,602 L1094,611 L-300,611 Z" fill="#46387c" />
+      <path d="M-300,602.5 L1094,602.5" stroke="#efe4ff" strokeWidth="1" opacity=".75" />
+      {Array.from({ length: 70 }, (_, k) => (
+        <path key={k} d={`M${-296 + k * 20},603 l0,7`} stroke="#3a2e6a" strokeWidth=".6" />
+      ))}
+      {cafe(300, '#d8456a')}
+      {cafe(700, '#2f8a8a')}
+      {LM.lamps.map((x) => (
+        <g key={x}>
+          <rect x={x - 0.45} y={588} width=".9" height="10" fill="#3a2e4a" />
+          <path d={`M${x - 1.6},${588} L${x + 1.6},${588} L${x + 1},${585.6} L${x - 1},${585.6} Z`} fill="#fff0c4" />
+          <circle cx={x} cy={587} r="3.6" fill="#ffd27a" opacity=".22" />
+        </g>
+      ))}
+      {/* people along the water */}
+      <Person x={-200} y={598} h={12} l={LOOKS.londonerCoat} pose="walk" />
+      <Person x={-60} y={598} h={12.5} l={LOOKS.kimonoTeal} />
+      <Person x={-52} y={598} h={12} l={LOOKS.yukata} pose="point" facing={-1} />
+      <Person x={292} y={598} h={11} l={LOOKS.visitorB} pose="hold" />
+      <Person x={318} y={598} h={12} l={LOOKS.londoner} facing={-1} />
+      <Person x={498} y={598} h={12.5} l={LOOKS.visitorC} pose="point" facing={-1} />
+      <Person x={690} y={598} h={12} l={LOOKS.sydney} pose="hold" />
+      <Person x={714} y={598} h={11.5} l={LOOKS.visitorA} facing={-1} />
+      <Person x={920} y={598} h={12} l={LOOKS.kimonoViolet} pose="walk" />
+      <Person x={1040} y={598} h={12} l={LOOKS.swissMan} pose="walk" />
+    </g>
+  );
+}
+
+/* landings at both ends of the lantern bridge: steps down to the cherry garden, and the Opera House forecourt */
+export function BridgeLandings() {
+  return (
+    <g>
+      <path d="M590,636 L624,636 L616,692 L562,694 Z" fill="#a892bc" />
+      <path d="M616,692 L562,694 L562,698 L616,696 Z" fill="#46387c" />
+      {Array.from({ length: 8 }, (_, k) => (
+        <path key={k} d={`M${588 - k * 3.4},${642 + k * 6.6} L${623 - k * 1},${642 + k * 6.6}`} stroke="#6a5a8a" strokeWidth=".8" opacity=".55" />
+      ))}
+      {/* the Opera House forecourt, joining the promenade, the bridge and the garden shore */}
+      <path d="M988,612 L1010,603 L1232,602 C1250,618 1256,640 1244,662 C1160,668 1060,668 994,664 Z" fill="#8e7cbc" />
+      <path d="M994,664 C1060,668 1160,668 1244,662 L1242,672 C1160,678 1060,678 994,674 Z" fill="#46387c" />
+      <path d="M994,664 C1060,668 1160,668 1244,662" fill="none" stroke="#efe4ff" strokeWidth="1" opacity=".7" />
+      <path d="M1010,606 L1230,605 C1240,616 1244,628 1240,640 L1002,644 Z" fill="#c4b2ea" opacity=".35" />
+      {[1018, 1240].map((x) => (
+        <g key={x}>
+          <rect x={x - 0.6} y={598} width="1.2" height="12" fill="#3a2e4a" />
+          <circle cx={x} cy={597.5} r="1.8" fill="#fff0c4" />
+        </g>
+      ))}
     </g>
   );
 }
@@ -614,9 +711,9 @@ export function GardensByTheBay() {
   return (
     <g>
       {/* the garden: a raised terrace behind a curved lawn */}
-      <path d="M1150,716 C1220,694 1300,680 1400,674 C1520,668 1700,664 1900,660 L1900,960 L1130,960 C1138,902 1132,842 1146,794 C1154,764 1144,736 1150,716 Z" fill="url(#lm-garden)" />
+      <path d="M1150,716 C1220,694 1300,680 1400,674 C1520,668 1700,664 1900,660 L1900,960 L1080,960 L992,888 C1050,858 1100,826 1124,786 C1136,756 1140,736 1150,716 Z" fill="url(#lm-garden)" />
       <path d="M1150,716 C1220,694 1300,680 1400,674 C1520,668 1700,664 1900,660" fill="none" stroke="#bff8e6" strokeWidth="2" opacity=".55" />
-      <path d="M1150,716 C1144,736 1154,764 1146,794 C1132,842 1138,902 1130,960" fill="none" stroke="#a8f0e0" strokeWidth="1.6" opacity=".35" />
+      <path d="M1150,716 C1140,736 1136,756 1124,786 C1100,826 1050,858 992,888" fill="none" stroke="#a8f0e0" strokeWidth="1.6" opacity=".45" />
       <path d="M1160,742 C1300,728 1460,724 1620,722 C1740,721 1840,722 1900,722" fill="none" stroke="#3c3668" strokeWidth="7" />
       <path d="M1160,739 C1300,725 1460,721 1620,719 C1740,718 1840,719 1900,719" fill="none" stroke="#b8b0e0" strokeWidth="1.3" opacity=".8" />
       {Array.from({ length: 4 }, (_, k) => (
@@ -632,6 +729,8 @@ export function GardensByTheBay() {
       ))}
       <path d="M1140,812 C1240,782 1360,776 1450,802 C1540,828 1620,836 1720,816 C1800,800 1860,804 1900,808" fill="none" stroke="#6a5a7a" strokeWidth="13" strokeLinecap="round" opacity=".5" />
       <path d="M1140,812 C1240,782 1360,776 1450,802 C1540,828 1620,836 1720,816 C1800,800 1860,804 1900,808" fill="none" stroke="#efdcb6" strokeWidth="10" strokeLinecap="round" />
+      <path d="M1146,808 C1100,832 1050,862 1000,894" fill="none" stroke="#6a5a7a" strokeWidth="11" strokeLinecap="round" opacity=".5" />
+      <path d="M1146,808 C1100,832 1050,862 1000,894" fill="none" stroke="#efdcb6" strokeWidth="8.5" strokeLinecap="round" />
       <path d="M1486,812 C1500,780 1490,760 1484,744" fill="none" stroke="#efdcb6" strokeWidth="7" strokeLinecap="round" />
       <path d="M1600,830 C1640,870 1660,910 1650,960" fill="none" stroke="#efdcb6" strokeWidth="9" strokeLinecap="round" />
       {[1200, 1290, 1380, 1560, 1660, 1780, 1870].map((x, k) => {
@@ -658,7 +757,7 @@ export function GardensByTheBay() {
         const [x, y] = skywayAt(k / 29);
         return <line key={k} x1={x} y1={y - 1.6} x2={x} y2={y - 5} stroke="#e8f8ff" strokeWidth=".45" opacity=".7" />;
       })}
-      {[0.12, 0.2, 0.46, 0.7, 0.78].map((t, k) => {
+      {[0.2, 0.46, 0.78].map((t, k) => {
         const [x, y] = skywayAt(t);
         return <Person key={t} x={x} y={y - 1.8} h={11 - (k % 2)} l={[LOOKS.visitorA, LOOKS.visitorB, LOOKS.sydney, LOOKS.visitorC, LOOKS.londonerCoat][k]} pose={k === 2 ? 'point' : 'walk'} facing={k % 2 ? -1 : 1} phase={k % 2} />;
       })}
@@ -705,7 +804,7 @@ export function HanamiGarden() {
     const x = -280 + r() * 900;
     const y = 784 + r() * 150 + Math.max(0, (x - 460) * 0.12);
     return { x, y, s: 1.2 + r() * 1.4, c: ['#ffd0e4', '#ffffff', '#ff8ac0', '#ffe27a', '#c8a8ff'][i % 5] };
-  }).filter((f) => !(f.x > 120 && f.x < 480 && f.y < 830));
+  }).filter((f) => !(f.x > 120 && f.x < 480 && f.y < 830) && Math.abs(f.y - (866 + (f.x > 200 ? 8 : -6))) > 14 && !(f.x > 570 && f.x < 620));
   return (
     <g data-spot="tea" className="cw-spot cw-tea">
       {/* grass contours */}
@@ -718,6 +817,11 @@ export function HanamiGarden() {
       ].map((d, i) => (
         <path key={i} d={d} fill="none" stroke="#9ef0b8" strokeWidth="1.4" opacity=".22" />
       ))}
+      {/* the garden path: from the far side of the tree, past the picnic, to the main path and up to the bridge steps */}
+      <path d="M-300,880 C-140,862 40,852 200,864 C330,874 470,884 560,874 C600,870 630,870 650,874" fill="none" stroke="#5a4a6a" strokeWidth="15" strokeLinecap="round" opacity=".45" />
+      <path d="M-300,880 C-140,862 40,852 200,864 C330,874 470,884 560,874 C600,870 630,870 650,874" fill="none" stroke="#efdcb6" strokeWidth="12" strokeLinecap="round" />
+      <path d="M586,692 C596,740 588,800 604,870" fill="none" stroke="#5a4a6a" strokeWidth="10" strokeLinecap="round" opacity=".45" />
+      <path d="M586,692 C596,740 588,800 604,870" fill="none" stroke="#efdcb6" strokeWidth="7.5" strokeLinecap="round" />
       {/* azalea bushes */}
       {[
         [-250, 742, 26, '#ff5fa2'],

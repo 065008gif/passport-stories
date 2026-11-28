@@ -20,7 +20,7 @@
  *   fore      path, pier, water lanterns, framing       depth 1
  */
 import React from 'react';
-import { LandmarkDefs, LondonEye, EiffelTower, OperaHouse, SwissVillage, GardensByTheBay, HanamiGarden } from './cultureLandmarks';
+import { LandmarkDefs, LondonEye, EiffelTower, OperaHouse, AlpineHillside, PromenadeBack, PromenadeFront, BridgeLandings, GardensByTheBay, HanamiGarden } from './cultureLandmarks';
 
 /* ------------------------------ helpers ------------------------------ */
 export function rng(seed: number) {
@@ -421,6 +421,7 @@ export default function CultureWorld() {
 
       {/* ================= SKYLINE ================= */}
       <g id="cw-skyline" data-depth="0.25">
+        <PromenadeBack />
         <LondonEye />
         <EiffelTower />
         {/* the Matterhorn in alpenglow (Switzerland) */}
@@ -440,10 +441,9 @@ export default function CultureWorld() {
             <path d="M1500,440 L1536,500 L1560,540" stroke="#8a78f0" strokeWidth="2" opacity=".7" />
           </g>
         </g>
-        {/* green foothills: the mountains stand on land, not on the water */}
-        <path d="M1262,624 C1300,604 1350,586 1420,576 C1500,562 1600,546 1700,540 C1780,532 1850,536 1900,530 L1900,624 L1262,624 Z" fill="url(#cw-foothill)" />
-        <path d="M1262,624 C1300,604 1350,586 1420,576 C1500,562 1600,546 1700,540 C1780,532 1850,536 1900,530" fill="none" stroke="#ffffff" strokeWidth="3" opacity=".55" strokeLinecap="round" />
-        <path d="M400,614 C470,600 540,596 600,602 C700,592 820,596 900,604 C980,598 1060,600 1120,612 L1120,620 L400,620 Z" fill="url(#cw-foothill)" opacity=".9" />
+        {/* the inhabited hillside below the mountain, and the promenade along the far shore */}
+        <AlpineHillside />
+        <PromenadeFront />
       </g>
 
       {/* ================= WATER + BRIDGE ================= */}
@@ -462,8 +462,8 @@ export default function CultureWorld() {
           </g>
           </g>
 
-        {/* an alpine village on a terrace beneath the mountain, and the Opera House on its point */}
-        <SwissVillage />
+        {/* landings at both ends of the bridge, and the Opera House on its forecourt */}
+        <BridgeLandings />
         <OperaHouse />
 
         {/* the lantern bridge (China) */}

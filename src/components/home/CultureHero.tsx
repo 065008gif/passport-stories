@@ -98,13 +98,15 @@ const LIGHTS: { x: number; y: number; d: number; r: number; c: 0 | 1; ry: number
   ...BRIDGE_LAMPS.map(([x, y]) => ({ x, y, d: 0.42, r: 0.78, c: 0 as const, ry: 652, rl: 80 })),
   { x: 801, y: 492, d: 0.42, r: 0.75, c: 1, ry: 660, rl: 70 },
   // chalet windows in the Swiss village
-  ...LM.chalets.flatMap(([x, y, w]) => [-0.25, 0.25].map((f) => ({ x: x + f * w, y: y - w * 0.62 * 0.86 + 3, d: 0.42, r: 0.2, c: 1 as const, ry: 0, rl: 0 }))),
+  ...LM.chalets.flatMap(([x, y, w]) => [-0.25, 0.25].map((f) => ({ x: x + f * w, y: y - w * 0.62 * 0.86 + 3, d: 0.25, r: 0.2, c: 1 as const, ry: 0, rl: 0 }))),
+  // lamps along the promenade, reflected in the lake
+  ...LM.lamps.map((x) => ({ x, y: 587, d: 0.25, r: 0.26, c: 1 as const, ry: 616, rl: 26 })),
   // the Eiffel Tower (gold), the London Eye (lavender), the Opera House (pearl sails, warm base)
   { x: LM.eiffel.x, y: 480, d: 0.25, r: 0.85, c: 1, ry: 618, rl: 60 },
   { x: LM.eye.x, y: LM.eye.y, d: 0.25, r: 0.95, c: 1, ry: 618, rl: 80, tint: 'v' },
-  { x: LM.opera.x, y: 632, d: 0.42, r: 0.75, c: 1, ry: 716, rl: 0, tint: 'v' },
-  { x: LM.opera.x - 30, y: 676, d: 0.42, r: 0.5, c: 1, ry: 714, rl: 60 },
-  { x: LM.opera.x + 40, y: 674, d: 0.42, r: 0.45, c: 1, ry: 714, rl: 48 },
+  { x: LM.opera.x, y: 608, d: 0.42, r: 0.7, c: 1, ry: 676, rl: 0, tint: 'v' },
+  { x: LM.opera.x - 26, y: 646, d: 0.42, r: 0.45, c: 1, ry: 676, rl: 56 },
+  { x: LM.opera.x + 34, y: 644, d: 0.42, r: 0.4, c: 1, ry: 676, rl: 46 },
   // the Supertree canopies
   ...LM.supertrees.map(([x, base, H, R]) => ({ x, y: base - H, d: 0.68, r: R / 46, c: 1 as const, ry: 0, rl: 0, tint: 't' as const })),
   { x: 1142, y: 744, d: 0.68, r: 0.6, c: 1, ry: 770, rl: 34 },
@@ -128,15 +130,16 @@ const POOLS: [number, number, number, number, number][] = [
   [800, 840, 1, 190, 100],
   [1100, 772, 0.68, 100, 34],
   [800, 604, 0.42, 200, 44],
-  [1556, 602, 0.42, 80, 14],
-  [1104, 668, 0.42, 120, 18],
+  [1556, 574, 0.25, 80, 12],
+  [1104, 642, 0.42, 120, 16],
+  [420, 598, 0.25, 260, 10],
   [1450, 806, 0.68, 220, 40],
   [578, 604, 0.25, 70, 10],
 ];
 
 /* where the water shows, in world units (between the banks, around the path) */
 const WATER: [number, number][] = [
-  [-300, 618], [968, 618], [968, 690], [972, 714], [1150, 716], [1146, 794], [1132, 842], [1138, 902], [1130, 960], [1060, 960], [980, 880], [900, 820], [852, 772], [748, 772], [700, 820], [648, 858],
+  [-300, 618], [986, 618], [992, 676], [1256, 676], [1266, 618], [1900, 618], [1900, 660], [1700, 664], [1520, 668], [1400, 674], [1300, 680], [1220, 694], [1150, 716], [1126, 782], [1090, 826], [1040, 862], [992, 888], [900, 820], [852, 772], [748, 772], [700, 820], [648, 858],
   [640, 720], [560, 676], [420, 660], [200, 642], [-60, 652], [-300, 658],
 ];
 
@@ -916,7 +919,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       // Opera House: moonlit pearl on the sails, brighter on hover
       {
         const ox2 = sx(LM.opera.x + 10, 0.42);
-        const oy2 = sy(630, 0.42);
+        const oy2 = sy(606, 0.42);
         ctx.globalAlpha = (spotHot('opera') ? 0.5 : 0.16) + Math.sin(T * 0.6) * 0.04;
         ctx.drawImage(haloViolet, ox2 - 110 * sc, oy2 - 50 * sc, 220 * sc, 100 * sc);
       }
@@ -969,10 +972,10 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       // the Swiss flag on its pole, fluttering
       {
         const fl = LM.flag;
-        const fw = 13;
-        const fh = 9.5;
+        const fw = 12;
+        const fh = 8.5;
         const wav = (u: number) => (reduce ? 0 : Math.sin(T * 4.2 - u * 5) * 1.3 * u + Math.sin(T * 7 - u * 9) * 0.35 * u);
-        const P2 = (u: number, v: number) => [sx(fl.x + 0.8 + u * fw * (1 - Math.abs(wav(u)) * 0.02), 0.42), sy(fl.top + 1 + v * fh + wav(u), 0.42)] as const;
+        const P2 = (u: number, v: number) => [sx(fl.x + 0.8 + u * fw * (1 - Math.abs(wav(u)) * 0.02), 0.25), sy(fl.top + 1 + v * fh + wav(u), 0.25)] as const;
         ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = 'source-over';
         const n = 10;
@@ -1011,6 +1014,75 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         };
         bar(0.41, 0.59, 0.2, 0.8);
         bar(0.25, 0.75, 0.4, 0.6);
+        ctx.globalCompositeOperation = 'lighter';
+      }
+      // people walking: along the promenade, across the Skyway and up the village path
+      {
+        ctx.globalCompositeOperation = 'source-over';
+        const person = (x: number, y: number, d: number, h: number, coat: string, skin: string, hair: string, dir: number, ph: number, a: number) => {
+          if (a <= 0.02) return;
+          const px = sx(x, d);
+          const py = sy(y, d);
+          const s = h * sc;
+          const st = Math.sin(ph) * s * 0.1;
+          ctx.globalAlpha = a;
+          ctx.strokeStyle = '#2a1d30';
+          ctx.lineWidth = Math.max(0.8, s * 0.09);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(px, py - s * 0.46);
+          ctx.lineTo(px + st, py);
+          ctx.moveTo(px, py - s * 0.46);
+          ctx.lineTo(px - st, py);
+          ctx.stroke();
+          ctx.fillStyle = coat;
+          ctx.beginPath();
+          ctx.ellipse(px, py - s * 0.62, s * 0.13, s * 0.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = coat;
+          ctx.lineWidth = Math.max(0.7, s * 0.07);
+          ctx.beginPath();
+          ctx.moveTo(px, py - s * 0.74);
+          ctx.lineTo(px - st * 0.8 * dir, py - s * 0.48);
+          ctx.stroke();
+          ctx.fillStyle = skin;
+          ctx.beginPath();
+          ctx.arc(px + dir * s * 0.01, py - s * 0.89, s * 0.085, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = hair;
+          ctx.beginPath();
+          ctx.arc(px, py - s * 0.91, s * 0.085, Math.PI * (dir > 0 ? 0.95 : 1.05), Math.PI * (dir > 0 ? 2.25 : 1.75) + (dir > 0 ? 0 : 0.5));
+          ctx.fill();
+        };
+        const coats = ['#ff8a5c', '#7a5ae0', '#2fb0a0', '#e0407a', '#ffd27a', '#3a62c8'];
+        const skins = ['#efcaa8', '#d6a07a', '#c88a64', '#f2d0b2'];
+        // promenade: a few strollers, appearing and fading at the ends of the stretch
+        const [p0, p1] = LM.stroll;
+        for (let i = 0; i < 3; i++) {
+          const sp = 4 + i * 1.3;
+          const span = p1 - p0;
+          const u = (T * sp + i * 97) % (span * 2);
+          const dir = u < span ? 1 : -1;
+          const x = dir > 0 ? p0 + u : p1 - (u - span);
+          const a = clamp(Math.min(x - p0, p1 - x) / 24);
+          person(x, 598.5, 0.25, 12.5, coats[i], skins[i], '#2a1a14', dir, T * 6 + i, a);
+        }
+        // the Skyway
+        for (let i = 0; i < 3; i++) {
+          const u = (T * 0.018 + i * 0.37) % 2;
+          const t = u < 1 ? u : 2 - u;
+          const [x, y] = skywayAt(0.04 + t * 0.92);
+          person(x, y - 1.8, 0.68, 11, coats[i + 3], skins[(i + 1) % 4], '#1a1214', u < 1 ? 1 : -1, T * 6.5 + i * 2, 1);
+        }
+        // the village path
+        {
+          const [v0, v1] = LM.villagePath;
+          const u = (T * 3) % ((v1 - v0) * 2);
+          const dir = u < v1 - v0 ? 1 : -1;
+          const x = dir > 0 ? v0 + u : v1 - (u - (v1 - v0));
+          person(x, 578 - (x - v0) * 0.07, 0.25, 14, '#b02a37', '#f2d0b2', '#8a5a2a', dir, T * 5, clamp(Math.min(x - v0, v1 - x) / 16));
+        }
+        ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = 'lighter';
       }
       // the blossom glows from within, and sparkles
@@ -1055,7 +1127,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           puffs.push({ x: 284 + rand(-3, 3), y: 750, t: 0, d: 0.68, s: 1 }, { x: 1090 + rand(-2, 2), y: 748, t: 0, d: 0.68, s: 0.55 });
           if (Math.random() < 0.5) {
             const [cx2, cy2] = LM.chimneys[(Math.random() * LM.chimneys.length) | 0];
-            puffs.push({ x: cx2 + rand(-1, 1), y: cy2 - 2, t: 0, d: 0.42, s: 0.42 });
+            puffs.push({ x: cx2 + rand(-1, 1), y: cy2 - 2, t: 0, d: 0.25, s: 0.4 });
           }
         }
       }
