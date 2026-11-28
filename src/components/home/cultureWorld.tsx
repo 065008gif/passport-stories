@@ -13,13 +13,14 @@
  *
  * Layers, back to front:
  *   sky       night clouds (the sky itself is a canvas)  (no parallax)
- *   far       Mount Fuji, far hills                      depth 0.12
- *   skyline   pagoda, palace, the Matterhorn            depth 0.25
- *   water     river, reflections, bridge, lantern pair  depth 0.42
- *   banks     blossom tree + tea, alpine shore + jetty  depth 0.68
+ *   far       far ridges                                 depth 0.12
+ *   skyline   London Eye, Eiffel Tower, the Matterhorn  depth 0.25
+ *   water     lake, Swiss village, Opera House, bridge  depth 0.42
+ *   banks     blossom tree + hanami, Gardens by the Bay depth 0.68
  *   fore      path, pier, water lanterns, framing       depth 1
  */
 import React from 'react';
+import { LandmarkDefs, LondonEye, EiffelTower, OperaHouse, SwissVillage, GardensByTheBay, HanamiGarden } from './cultureLandmarks';
 
 /* ------------------------------ helpers ------------------------------ */
 export function rng(seed: number) {
@@ -389,6 +390,7 @@ export default function CultureWorld() {
           <stop offset=".7" stopColor="#2e1430" />
           <stop offset="1" stopColor="#d05a92" />
         </linearGradient>
+        <LandmarkDefs />
       </defs>
 
       {/* ================= SKY ================= */}
@@ -419,80 +421,8 @@ export default function CultureWorld() {
 
       {/* ================= SKYLINE ================= */}
       <g id="cw-skyline" data-depth="0.25">
-        {/* the London Eye, a violet wheel of light (United Kingdom) */}
-        <g data-spot="londoneye" className="cw-spot">
-          <path d="M420,532 L386,606 M420,532 L404,606 M392,592 L402,592" stroke="#e8dcff" strokeWidth="3" strokeLinecap="round" fill="none" />
-          <circle cx="420" cy="532" r="62" fill="none" stroke="#a77bff" strokeWidth="9" opacity=".28" />
-          <circle cx="420" cy="532" r="62" fill="none" stroke="#dcc6ff" strokeWidth="2.6" />
-          <circle cx="420" cy="532" r="57" fill="none" stroke="#9a6cff" strokeWidth="1.2" opacity=".8" />
-          {Array.from({ length: 16 }, (_, k) => {
-            const a = (k / 16) * Math.PI * 2;
-            return <line key={k} x1="420" y1="532" x2={420 + Math.cos(a) * 57} y2={532 + Math.sin(a) * 57} stroke="#cdb4ff" strokeWidth=".7" opacity=".6" />;
-          })}
-          <circle cx="420" cy="532" r="5" fill="#f4ecff" />
-        </g>
-        {/* the Eiffel Tower, a golden lattice at night (France) */}
-        <g data-spot="eiffel" className="cw-spot">
-          <path d="M486,606 C504,574 518,530 529,486 L534,452 C538,420 541,392 543,368 L545,350 L547,368 C549,392 552,420 556,452 L561,486 C572,530 586,574 604,606 L578,606 Q545,566 512,606 Z" fill="none" stroke="#ffcf6a" strokeWidth="9" opacity=".22" strokeLinejoin="round" />
-          <path d="M486,606 C504,574 518,530 529,486 L534,452 C538,420 541,392 543,368 L545,350 L547,368 C549,392 552,420 556,452 L561,486 C572,530 586,574 604,606 L578,606 Q545,566 512,606 Z" fill="url(#cw-eiffel)" />
-          <path d="M486,606 C504,574 518,530 529,486 L534,452 C538,420 541,392 543,368 L545,350 L547,368 C549,392 552,420 556,452 L561,486 C572,530 586,574 604,606 L578,606 Q545,566 512,606 Z" fill="url(#cw-lattice)" />
-          <path d="M545,350 L545,326" stroke="#fff3c4" strokeWidth="2.4" strokeLinecap="round" />
-          <circle cx="545" cy="326" r="2.4" fill="#ffffff" />
-          <path d="M512,606 Q545,566 578,606" fill="none" stroke="#fff2b8" strokeWidth="2" />
-          <rect x="512" y="516" width="66" height="7" rx="2" fill="#9a4a1c" />
-          <rect x="514" y="518" width="62" height="2.4" fill="#fff0b0" />
-          <rect x="528" y="448" width="34" height="5" rx="1.5" fill="#9a4a1c" />
-          <rect x="530" y="449.5" width="30" height="2" fill="#fff0b0" />
-          <rect x="538" y="383" width="14" height="4" rx="1" fill="#9a4a1c" />
-          <path d="M486,606 C504,574 518,530 529,486 L534,452 C538,420 541,392 543,368 L545,350 L547,368 C549,392 552,420 556,452 L561,486 C572,530 586,574 604,606" fill="none" stroke="#fff4c8" strokeWidth="1.3" opacity=".9" />
-        </g>
-        {/* the Sydney Opera House, its sails lit with colour (Australia) */}
-        <g data-spot="opera" className="cw-spot">
-          <rect x="986" y="592" width="140" height="14" rx="2" fill="#e8c493" />
-          <rect x="990" y="598" width="132" height="3" fill="#fff0c8" opacity=".9" />
-          {(
-            [
-              [994, 40, 44, 'cw-vivid1'],
-              [1020, 46, 56, 'cw-vivid2'],
-              [1050, 42, 50, 'cw-vivid3'],
-              [1080, 32, 36, 'cw-vivid1'],
-              [1100, 26, 28, 'cw-vivid2'],
-            ] as [number, number, number, string][]
-          ).map(([x, w, h, f], i) => (
-            <g key={i}>
-              <path d={`M${x},593 C${x + w * 0.1},${593 - h * 0.7} ${x + w * 0.45},${593 - h} ${x + w * 0.92},${593 - h * 1.02} C${x + w * 0.74},${593 - h * 0.62} ${x + w * 0.9},${593 - h * 0.22} ${x + w},593 Z`} fill={`url(#${f})`} />
-              <path d={`M${x + w * 0.2},${593 - h * 0.3} Q${x + w * 0.5},${593 - h * 0.75} ${x + w * 0.85},${593 - h * 0.9}`} fill="none" stroke="#ffffff" strokeWidth=".9" opacity=".55" />
-              <path d={`M${x},593 C${x + w * 0.1},${593 - h * 0.7} ${x + w * 0.45},${593 - h} ${x + w * 0.92},${593 - h * 1.02}`} fill="none" stroke="#f6eeff" strokeWidth="1.1" />
-            </g>
-          ))}
-        </g>
-        {/* the Colosseum, warm light in its arches (Italy) */}
-        <g data-spot="colosseum" className="cw-spot">
-          <path d="M1130,606 L1130,544 Q1196,532 1262,542 L1262,556 L1254,554 L1250,566 L1262,570 L1262,606 Z" fill="url(#cw-stone)" />
-          {Array.from({ length: 10 }, (_, k) => (
-            <rect key={k} x={1136 + k * 12} y={548} width="3.2" height="4" fill="#6a3a22" opacity=".8" />
-          ))}
-          {(
-            [
-              [556, 12, 1262],
-              [571, 13, 1262],
-              [587, 15, 1262],
-            ] as number[][]
-          ).map(([y, h, end], r) => (
-            <g key={r}>
-              <rect x="1130" y={y - 2} width={end - 1130} height="2.4" fill="#a8683e" />
-              {Array.from({ length: 11 }, (_, k) => {
-                const x = 1136 + k * 11.8;
-                return (
-                  <g key={k}>
-                    <path d={`M${x - 4.6},${y + h} L${x - 4.6},${y + 4} Q${x},${y - 1.5} ${x + 4.6},${y + 4} L${x + 4.6},${y + h} Z`} fill="#7a4a2a" />
-                    <path d={`M${x - 3.4},${y + h} L${x - 3.4},${y + 4.5} Q${x},${y + 0.5} ${x + 3.4},${y + 4.5} L${x + 3.4},${y + h} Z`} fill="url(#cw-archglow)" opacity={r === 2 ? 0.8 : 1} />
-                  </g>
-                );
-              })}
-            </g>
-          ))}
-        </g>
+        <LondonEye />
+        <EiffelTower />
         {/* the Matterhorn in alpenglow (Switzerland) */}
         <g data-spot="alps" className="cw-spot" transform="translate(200 0)">
           <polygon points="1170,615 1258,522 1298,472 1334,402 1361,332 1391,262 1402,256 1409,300 1417,352 1439,432 1420,520 1380,615" fill="url(#cw-peak-lit)" />
@@ -514,37 +444,6 @@ export default function CultureWorld() {
         <path d="M1262,624 C1300,604 1350,586 1420,576 C1500,562 1600,546 1700,540 C1780,532 1850,536 1900,530 L1900,624 L1262,624 Z" fill="url(#cw-foothill)" />
         <path d="M1262,624 C1300,604 1350,586 1420,576 C1500,562 1600,546 1700,540 C1780,532 1850,536 1900,530" fill="none" stroke="#ffffff" strokeWidth="3" opacity=".55" strokeLinecap="round" />
         <path d="M400,614 C470,600 540,596 600,602 C700,592 820,596 900,604 C980,598 1060,600 1120,612 L1120,620 L400,620 Z" fill="url(#cw-foothill)" opacity=".9" />
-        {/* the Supertrees of Gardens by the Bay (Singapore) */}
-        <g data-spot="supertrees" className="cw-spot">
-          {(
-            [
-              [1290, 150],
-              [1330, 190],
-              [1368, 124],
-              [1404, 164],
-            ] as number[][]
-          ).map(([x, h], i) => {
-            const top = 606 - h;
-            return (
-              <g key={i}>
-                <path d={`M${x - 7},606 C${x - 6},${606 - h * 0.45} ${x - 3},${top + 44} ${x - 11},${top + 22} L${x + 11},${top + 22} C${x + 3},${top + 44} ${x + 6},${606 - h * 0.45} ${x + 7},606 Z`} fill="url(#cw-sttrunk)" />
-                <path d={`M${x - 3},604 L${x - 2},${top + 26} M${x + 3},604 L${x + 2},${top + 26} M${x},604 L${x},${top + 26}`} stroke="#6fe2ff" strokeWidth=".8" opacity=".7" />
-                {[0.3, 0.5, 0.7].map((f) => (
-                  <ellipse key={f} cx={x + (f === 0.5 ? -3 : 3)} cy={606 - h * f} rx="3.4" ry="2.4" fill="#2fb87a" opacity=".85" />
-                ))}
-                <path d={`M${x - 38},${top} Q${x - 20},${top + 12} ${x - 11},${top + 24} L${x + 11},${top + 24} Q${x + 20},${top + 12} ${x + 38},${top} Z`} fill="url(#cw-stcanopy)" />
-                {Array.from({ length: 11 }, (_, k) => {
-                  const fx = -38 + k * 7.6;
-                  return <line key={k} x1={x + fx} y1={top} x2={x + fx * 0.28} y2={top + 24} stroke="#7fe8ff" strokeWidth=".8" opacity=".75" />;
-                })}
-                <ellipse cx={x} cy={top} rx="38" ry="7" fill="#1e5ec0" fillOpacity=".55" stroke="#9af0ff" strokeWidth="1.6" />
-                <ellipse cx={x} cy={top + 12} rx="9" ry="6" fill="#d8fff8" opacity=".9" />
-              </g>
-            );
-          })}
-          <path d="M1330,470 C1360,456 1396,470 1404,500" fill="none" stroke="#5ae4ff" strokeWidth="5" opacity=".35" />
-          <path d="M1330,470 C1360,456 1396,470 1404,500" fill="none" stroke="#d8fbff" strokeWidth="1.8" />
-        </g>
       </g>
 
       {/* ================= WATER + BRIDGE ================= */}
@@ -562,6 +461,10 @@ export default function CultureWorld() {
             <polygon points="1402,256 1420,272 1450,340 1490,420 1540,500 1612,615 1380,615 1420,520 1439,432 1417,352 1409,300" fill="#2c2070" />
           </g>
           </g>
+
+        {/* an alpine village on a terrace beneath the mountain, and the Opera House on its point */}
+        <SwissVillage />
+        <OperaHouse />
 
         {/* the lantern bridge (China) */}
         <g data-spot="bridge" className="cw-spot">
@@ -600,7 +503,7 @@ export default function CultureWorld() {
         {/* ---- left bank: blossom tree and tea (Japan) ---- */}
         <path d="M-300,656 L-60,650 Q200,632 420,660 Q560,676 640,720 L640,960 L-300,960 Z" fill="url(#cw-ground-l)" />
         <path d="M-300,658 L-60,652 Q200,634 420,662 Q560,678 640,722" fill="none" stroke="#b8f0c8" strokeWidth="2.5" opacity=".55" />
-        <g data-spot="blossom" className="cw-spot" transform="translate(-180 0)">
+        <g data-spot="blossom" className="cw-spot" transform="translate(-280 0)">
           {/* trunk and branches */}
           <path d="M262,830 C270,760 250,700 286,640 C300,612 296,580 300,548 L316,548 C318,590 322,620 312,650 C290,712 302,770 300,830 Z" fill="url(#cw-trunk)" />
           <g fill="none" stroke="url(#cw-trunk)" strokeLinecap="round">
@@ -653,57 +556,15 @@ export default function CultureWorld() {
           })}
         </g>
 
-        {/* tea under the blossoms */}
-        <g data-spot="tea" className="cw-spot cw-tea">
-          <path d="M150,760 L420,748 L460,800 L120,814 Z" fill="#f0b850" />
-          <path d="M150,760 L420,748 L460,800 L120,814 Z" fill="none" stroke="#b07a2a" strokeWidth="2" />
-          {[0, 1, 2, 3].map((k) => (
-            <path key={k} d={`M${160 + k * 70},${759 - k * 3} L${140 + k * 82},${812 - k * 3}`} stroke="#d8a040" strokeWidth="2" />
-          ))}
-          <path d="M240,772 L330,768 L336,784 L236,788 Z" fill="#6a2e26" />
-          <path d="M270,768 q14,-16 28,0 Z" fill="#2f4c5e" />
-          <rect x="282" y="752" width="4" height="6" fill="#2f4c5e" />
-          <circle cx="252" cy="767" r="4" fill="#f6ead8" />
-          <circle cx="316" cy="765" r="4" fill="#f6ead8" />
-          <Seated x={205} y={790} h={58} g={G.k1} facing={1} pour />
-          <Seated x={372} y={786} h={56} g={G.yukata} facing={-1} cup />
-          <Seated x={300} y={810} h={50} g={G.k6} facing={1} cup />
-          <Seated x={40} y={760} h={48} g={G.k5} facing={1} cup />
-          <Seated x={-30} y={772} h={46} g={G.k2} facing={-1} />
-          <Standing x={-170} y={736} h={72} g={G.k3} parasol="#e53935" />
-          <Standing x={520} y={806} h={72} g={G.k4} arm="forward" />
-          <Standing x={556} y={812} h={46} g={G.k2} />
-        </g>
+        {/* hanami under the blossoms */}
+        <HanamiGarden />
 
         </g>
         <g id="cw-bank-r">
-        {/* ---- one green foothill running from the mountain down to the lake, with the Swiss village on it ---- */}
-        <path d="M1020,700 C1100,668 1200,640 1330,626 C1480,610 1680,596 1900,590 L1900,960 L1112,960 C1122,880 1112,806 1072,752 C1052,728 1034,712 1020,700 Z" fill="url(#cw-hill)" />
-        <path d="M1020,700 C1100,668 1200,640 1330,626 C1480,610 1680,596 1900,590" fill="none" stroke="#e4ffe8" strokeWidth="2.4" opacity=".55" />
-        <path d="M1020,700 C1034,712 1052,728 1072,752 C1112,806 1122,880 1112,960" fill="none" stroke="#c8ffd8" strokeWidth="2" opacity=".35" />
-        {/* the chalet, the flag and the people, on the hill */}
-        <g>
-          <ellipse cx="1640" cy="624" rx="58" ry="6" fill="#0b2a22" opacity=".4" />
-          <rect x="1604" y="584" width="72" height="38" rx="2" fill="#a0603a" />
-          <path d="M1594,588 L1640,556 L1686,588 Z" fill="#5a2e1e" />
-          <path d="M1601,583 L1640,558 L1679,583 L1672,585 L1640,565 L1608,585 Z" fill="#ffffff" />
-          <rect x="1615" y="594" width="14" height="11" rx="1.5" fill="#ffd27a" />
-          <rect x="1651" y="594" width="14" height="11" rx="1.5" fill="#ffd27a" />
-          <rect x="1634" y="606" width="12" height="16" rx="1.5" fill="#5a2e1e" />
-          <rect x="1600" y="603" width="80" height="3" fill="#7a3e22" />
-        </g>
-        <g>
-          <rect x="1560" y="572" width="2.5" height="58" fill="#f1e8da" />
-          <rect x="1562.5" y="574" width="22" height="22" rx="1.2" fill="#e52b2b" />
-          <rect x="1571" y="578" width="5" height="14" fill="#ffffff" />
-          <rect x="1566.5" y="582.5" width="14" height="5" fill="#ffffff" />
-        </g>
-        <Standing x={1532} y={634} h={54} g={G.dirndl} arm="up" />
-        <Standing x={1716} y={622} h={54} g={G.herder} arm="forward" />
-        {/* a little path down the hill to the jetty */}
-        <path d="M1540,640 C1420,670 1260,700 1150,744 C1120,756 1100,766 1090,776" fill="none" stroke="#e8d8a8" strokeWidth="4" opacity=".35" strokeLinecap="round" />
+        {/* ---- Gardens by the Bay on the right shore ---- */}
+        <GardensByTheBay />
         {/* the jetty at the foot of the hill */}
-        <g data-spot="jetty" className="cw-spot" transform="translate(-150 0)">
+        <g data-spot="jetty" className="cw-spot" transform="translate(-110 0)">
           <path d="M1150,768 L1236,792 L1250,782 L1168,760 Z" fill="#a8704a" />
           {[0, 1, 2, 3, 4, 5].map((k) => (
             <path key={k} d={`M${1156 + k * 15},${766 + k * 4} L${1172 + k * 14},${760 + k * 4}`} stroke="#6a4430" strokeWidth="1.5" />
@@ -714,23 +575,6 @@ export default function CultureWorld() {
           <Seated x={1194} y={772} h={48} g={G.herder} facing={1} cup />
           <rect x="1240" y="730" width="3" height="56" fill="#3a2a22" />
           <HangingLantern x={1252} y={744} r={6} i={2} string={8} color="#ffb03a" />
-        </g>
-        {/* alpine flowers that sway */}
-        <g className="cw-flowers-alp">
-          {Array.from({ length: 22 }, (_, i) => {
-            const r = rng(1200 + i * 7919);
-            r();
-            const x = 1080 + r() * 590;
-            const y = 800 + r() * 150 + (x < 1200 ? (1200 - x) * 0.4 : 0);
-            const h = 10 + r() * 18;
-            const c = ['#ffffff', '#f3eaff', '#8f6ad8', '#ffd25a', '#f39ab8'][i % 5];
-            return (
-              <g key={i} className="cw-flower" style={{ '--i': i, transformOrigin: `${x}px ${y}px` } as React.CSSProperties}>
-                <path d={`M${x},${y} q${-2 + r() * 4},${-h / 2} 0,${-h}`} stroke="#2f5a44" strokeWidth="1.4" fill="none" />
-                <circle cx={x} cy={y - h} r={2 + r() * 2.2} fill={c} />
-              </g>
-            );
-          })}
         </g>
         </g>
       </g>
@@ -825,9 +669,9 @@ export const SPOTS: Record<string, { label: string; place: string; slug: string 
   jetty: { label: 'Quiet hours by an alpine lake', place: 'Switzerland', slug: null },
   alphorn: { label: 'An alphorn across the valley', place: 'Switzerland', slug: null },
   eiffel: { label: 'The Eiffel Tower sparkling at night', place: 'France', slug: 'france' },
-  colosseum: { label: 'Evening light in the Colosseum', place: 'Italy', slug: 'italy' },
+  village: { label: 'Lamplight in an alpine village', place: 'Switzerland', slug: null },
   supertrees: { label: 'The Supertrees of Gardens by the Bay', place: 'Singapore', slug: 'singapore' },
   londoneye: { label: 'The London Eye over the Thames', place: 'United Kingdom', slug: 'united-kingdom' },
-  opera: { label: 'Vivid lights on the Opera House sails', place: 'Australia', slug: 'australia' },
+  opera: { label: 'Moonlight on the Opera House sails', place: 'Australia', slug: 'australia' },
   water: { label: 'Wishes floating downstream', place: 'Many places', slug: null },
 };
