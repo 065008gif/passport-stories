@@ -39,7 +39,7 @@ export const LM = {
   // street lamps on the waterfront street
   lamps: [1540, 1600, 1660, 1720, 1790, 1860],
   road: { y: 600, x0: 1496, x1: 1960 },
-  colosseum: { x: 1420, y: 748, a: 154, b: 40, h: 112 },
+  colosseum: { x: 1420, y: 716, a: 136, b: 36, h: 98 },
   boats: [
     { kind: 'hoian', x: 1178, y: 688, len: 132, dir: -1, d: 0.42 },
     { kind: 'thai', x: 424, y: 676, len: 96, dir: 1, d: 0.42 },
@@ -51,8 +51,8 @@ export const LM = {
     [1520, 716],
     [1690, 710],
     [1860, 708],
-    [1088, 880],
-    [1820, 872],
+    [1074, 852],
+    [1812, 842],
   ] as [number, number][],
 };
 
@@ -174,7 +174,7 @@ export function LandmarkDefs() {
         <stop offset="0" stopColor="#2a1426" />
         <stop offset="1" stopColor="#5a2a34" />
       </linearGradient>
-      <linearGradient id="lm-colo-wall" gradientUnits="userSpaceOnUse" x1="1266" y1="0" x2="1574" y2="0">
+      <linearGradient id="lm-colo-wall" gradientUnits="userSpaceOnUse" x1="1284" y1="0" x2="1556" y2="0">
         <stop offset="0" stopColor="#f6cf92" />
         <stop offset=".35" stopColor="#e8b06e" />
         <stop offset=".7" stopColor="#cf8e5a" />
@@ -185,7 +185,7 @@ export function LandmarkDefs() {
         <stop offset=".6" stopColor="#7a4a6a" stopOpacity="0" />
         <stop offset="1" stopColor="#3a1e4a" stopOpacity=".55" />
       </linearGradient>
-      <linearGradient id="lm-colo-inner" gradientUnits="userSpaceOnUse" x1="1290" y1="0" x2="1560" y2="0">
+      <linearGradient id="lm-colo-inner" gradientUnits="userSpaceOnUse" x1="1300" y1="0" x2="1540" y2="0">
         <stop offset="0" stopColor="#d89c66" />
         <stop offset="1" stopColor="#8a5a5a" />
       </linearGradient>
@@ -1243,9 +1243,9 @@ function Fountain({ x, y, k = 1 }: { x: number; y: number; k?: number }) {
 export function ColosseumBank() {
   const C = LM.colosseum;
   const pcx = C.x;
-  const pcy = C.y + C.h + 16;
-  const prx = 236;
-  const pry = 56;
+  const pcy = C.y + C.h + 10;
+  const prx = 212;
+  const pry = 44;
   const edge = 'M1100,762 C1140,736 1200,716 1290,706 C1380,698 1460,700 1540,696 C1640,690 1760,694 1900,690';
   const prom = 'M1108,776 C1150,750 1208,730 1294,720 C1384,712 1462,714 1542,710 C1642,704 1762,708 1900,704';
   const cobble = (d: string, w: number) => (
@@ -1275,11 +1275,11 @@ export function ColosseumBank() {
         return <Cypress key={k} x={x} y={promY(x) + 22} h={k % 2 ? 50 : 56} />;
       })}
       {/* cobbled paths: from the main path to the left garden, and from each garden to the piazza */}
-      {cobble('M996,892 C1030,884 1060,880 1090,878', 10)}
-      {cobble(`M1150,878 L${pcx - prx + 6},${pcy}`, 9)}
-      {cobble(`M${pcx + prx - 6},${pcy} L1700,876`, 9)}
-      {cobble('M1124,856 C1122,820 1130,790 1150,752', 8)}
-      {cobble('M1786,846 C1790,810 1796,770 1800,712', 8)}
+      {cobble('M990,884 C1030,870 1058,860 1084,856', 10)}
+      {cobble(`M1140,852 L${pcx - prx + 6},${pcy}`, 9)}
+      {cobble(`M${pcx + prx - 6},${pcy} L1724,848`, 9)}
+      {cobble('M1112,826 C1114,800 1128,780 1150,752', 8)}
+      {cobble('M1772,818 C1780,790 1792,760 1800,712', 8)}
       {/* the piazza */}
       <ellipse cx={pcx} cy={pcy} rx={prx + 10} ry={pry + 8} fill="none" stroke="#1d5a3a" strokeWidth="7" />
       <ellipse cx={pcx} cy={pcy - 2} rx={prx + 10} ry={pry + 8} fill="none" stroke="#5ab880" strokeWidth="1" opacity=".7" />
@@ -1291,13 +1291,13 @@ export function ColosseumBank() {
       <ellipse cx={pcx} cy={pcy} rx={prx} ry={pry} fill="none" stroke="#8a6e64" strokeWidth="4" />
       <ellipse cx={pcx} cy={pcy - 1.4} rx={prx} ry={pry} fill="none" stroke="#efdcc2" strokeWidth="1.5" />
       {/* the left garden: a fountain between two parterres */}
-      <Parterre cx={1132} cy={818} w={64} d={34} seed={11} />
-      <Fountain x={1120} y={884} k={0.9} />
-      <Parterre cx={1140} cy={936} w={88} d={30} seed={12} />
+      <Parterre cx={1122} cy={796} w={60} d={30} seed={11} />
+      <Fountain x={1110} y={852} k={0.85} />
+      <Parterre cx={1128} cy={898} w={80} d={26} seed={12} />
       {/* the right garden, a mirror of the left */}
-      <Parterre cx={1792} cy={800} w={150} d={46} seed={13} />
-      <Fountain x={1770} y={876} k={1.05} />
-      <Parterre cx={1780} cy={940} w={180} d={34} seed={14} />
+      <Parterre cx={1784} cy={784} w={140} d={42} seed={13} />
+      <Fountain x={1764} y={846} k={1} />
+      <Parterre cx={1776} cy={898} w={160} d={30} seed={14} />
       {/* statues at the piazza entrances and lemon trees round its edge */}
       <Statue x={pcx - prx - 12} y={pcy + 14} />
       <Statue x={pcx + prx + 12} y={pcy + 14} />
@@ -1318,8 +1318,8 @@ export function ColosseumBank() {
       <Person x={1252} y={727} h={22} l={LOOKS.visitorB} pose="walk" />
       <Person x={1264} y={726} h={20} l={LOOKS.londoner} pose="walk" phase={1} />
       <Person x={1600} y={710} h={22} l={LOOKS.kimonoViolet} pose="point" facing={-1} />
-      <Person x={1150} y={846} h={24} l={LOOKS.visitorC} pose="hold" facing={-1} />
-      <Person x={1740} y={846} h={24} l={LOOKS.sydney} pose="walk" />
+      <Person x={1150} y={824} h={24} l={LOOKS.visitorC} pose="hold" facing={-1} />
+      <Person x={1724} y={822} h={24} l={LOOKS.sydney} pose="walk" />
     </g>
   );
 }

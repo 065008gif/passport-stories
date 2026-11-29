@@ -119,11 +119,11 @@ const LIGHTS: { x: number; y: number; d: number; r: number; c: 0 | 1; ry: number
   { x: LM.opera.x + 10, y: 593, d: 0.25, r: 0.45, c: 1, ry: 616, rl: 64 },
   { x: LM.opera.x + 90, y: 592, d: 0.25, r: 0.4, c: 1, ry: 616, rl: 56 },
   // the boats' lanterns, reflected in the lake
-  ...LM.boats.map((b) => ({ x: b.x, y: b.y - (b.kind === 'hoian' ? 30 : 14), d: b.d, r: b.kind === 'hoian' ? 0.75 : 0.35, c: 1 as const, ry: b.y + 4, rl: b.kind === 'hoian' ? 46 : 22 })),
+  ...LM.boats.filter((b) => b.kind !== 'hoian').map((b) => ({ x: b.x, y: b.y - (b.kind === 'hoian' ? 30 : 14), d: b.d, r: b.kind === 'hoian' ? 0.75 : 0.35, c: 1 as const, ry: b.y + 4, rl: b.kind === 'hoian' ? 46 : 22 })),
   // windows in the Swiss village
   ...LM.village.chalets.flatMap(([x, y, w]) => [-0.25, 0.25].map((f) => ({ x: x + f * w, y: y - w * 0.62 * 0.86 + 3, d: 0.25, r: 0.18, c: 1 as const, ry: 0, rl: 0 }))),
   // the Colosseum's lit arcades and the lamps on its path
-  ...([1320, 1400, 1480] as const).map((x) => ({ x, y: 840, d: 0.68, r: 0.75, c: 1 as const, ry: 0, rl: 0 })),
+  ...([1330, 1400, 1470] as const).map((x) => ({ x, y: 800, d: 0.68, r: 0.75, c: 1 as const, ry: 0, rl: 0 })),
   ...LM.coloLamps.map(([x, y]) => ({ x, y: y - 20, d: 0.68, r: 0.35, c: 1 as const, ry: 0, rl: 0 })),
   ...([
     [712, 798, 0.7],
@@ -143,7 +143,7 @@ const POOLS: [number, number, number, number, number][] = [
   [LM.opera.x, 596, 0.25, 170, 8],
   [478, 588, 0.25, 110, 10],
   [1600, 598, 0.25, 360, 10],
-  [LM.colosseum.x, 876, 0.68, 280, 50],
+  [LM.colosseum.x, 828, 0.68, 250, 44],
   [1150, 890, 0.68, 120, 22],
   [1500, 712, 0.68, 380, 14],
 ];
@@ -1226,9 +1226,19 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       // boats on the lake: a Hoi An lantern boat, a Thai floating-market boat, a small sampan further back
       for (const B of LM.boats) {
         const t0 = B.x * 0.013;
-        const bx = B.x + (reduce ? 0 : Math.sin(T * 0.05 + t0) * (B.kind === 'sampan' ? 8 : 14));
-        const bob = reduce ? 0 : Math.sin(T * 1.1 + t0) * 0.6;
-        const tilt = reduce ? 0 : Math.sin(T * 0.9 + t0) * 0.012;
+        // the lantern boat glides slowly from right to left, bow first, fading in and out at the ends of its route;
+        // the others only drift a little on the current
+        let bx = B.x + (reduce ? 0 : Math.sin(T * 0.035 + t0) * (B.kind === 'sampan' ? 6 : 5));
+        let fa = 1;
+        if (B.kind === 'hoian') {
+          const span = 220;
+          const u = reduce ? 0.3 : ((T * 3.2 + 70) % span) / span;
+          bx = B.x + 70 - u * span;
+          fa = clamp(Math.min(u, 1 - u) / 0.12);
+        }
+        if (fa <= 0.01) continue;
+        const bob = reduce ? 0 : Math.sin(T * 0.9 + t0) * 0.35;
+        const tilt = reduce ? 0 : Math.sin(T * 0.7 + t0) * 0.007;
         const k = B.len / 100; // drawings below are for a 100-unit boat
         const px = sx(bx, B.d);
         const py = sy(B.y + bob, B.d);
@@ -1263,7 +1273,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         ctx.translate(px, py);
         ctx.scale(sc * k * B.dir, -sc * k);
         ctx.globalCompositeOperation = 'source-over';
-        ctx.globalAlpha = 0.26;
+        ctx.globalAlpha = (0.26) * fa;
         ctx.fillStyle = '#1a1030';
         hull();
         ctx.fill();
@@ -1273,7 +1283,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         ctx.lineWidth = 0.8;
         for (let r = 0; r < 3; r++) {
           const ph = (T * 0.35 + r / 3 + t0) % 1;
-          ctx.globalAlpha = 0.28 * (1 - ph);
+          ctx.globalAlpha = (0.28 * (1 - ph)) * fa;
           ctx.beginPath();
           ctx.ellipse(px, py + 2 * sc, (B.len * 0.55 + ph * 30) * sc, (3 + ph * 4) * sc, 0, 0, Math.PI * 2);
           ctx.stroke();
@@ -1284,7 +1294,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         ctx.translate(px, py);
         ctx.rotate(tilt);
         ctx.scale(sc * k * B.dir, sc * k);
-        ctx.globalAlpha = 1;
+        ctx.globalAlpha = (1) * fa;
         const wood = ctx.createLinearGradient(0, -16, 0, 4);
         wood.addColorStop(0, B.kind === 'thai' ? '#b8743c' : '#9a5a32');
         wood.addColorStop(0.55, B.kind === 'thai' ? '#7a4422' : '#6a3420');
@@ -1505,12 +1515,12 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           const wy = py + gy * sc * k;
           const fl = 0.75 + 0.25 * Math.sin(T * 7 + gx);
           const R = 9 * sc * k * gs;
-          ctx.globalAlpha = 0.85 * fl;
+          ctx.globalAlpha = (0.85 * fl) * fa;
           ctx.drawImage(halo, wx - R, wy - R, R * 2, R * 2);
-          ctx.globalAlpha = 0.3 * fl;
+          ctx.globalAlpha = (0.3 * fl) * fa;
           ctx.drawImage(halo, wx - R * 0.6, py + 2 * sc, R * 1.2, R * 2.6);
         }
-        ctx.globalAlpha = 1;
+        ctx.globalAlpha = (1) * fa;
       }
       // the Swiss flag on its pole, fluttering
       {
@@ -1682,8 +1692,8 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         for (let i = 0; i < 2; i++) {
           const u = (T * 0.02 + i * 0.5) % 2;
           const t = u < 1 ? u : 2 - u;
-          const x = 1000 + t * 70;
-          const y = 890 - Math.sin(t * Math.PI) * 10 - t * 6;
+          const x = 996 + t * 70;
+          const y = 882 - Math.sin(t * Math.PI) * 6 - t * 24;
           person(x, y, 0.68, 26, coats[i + 2], skins[i + 1], '#1a1214', u < 1 ? 1 : -1, T * 5.5 + i * 2, clamp(Math.min(t, 1 - t) / 0.06));
         }
         ctx.globalAlpha = 1;
