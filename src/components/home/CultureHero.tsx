@@ -50,24 +50,40 @@ type Ring = { x: number; y: number; t: number; s: number };
  * little (the art is drawn wider than 1600 for this) and keeps the people, the
  * boat and the lake in frame; the close shots ease their zoom the same way.
  */
+/**
+ * The scroll tells a story: the camera visits each corner of the world in turn (each with a short caption),
+ * then pulls back to show everything at once, where the headline returns; after that, the closing tilt
+ * up into the sky. Each chapter holds still for a moment, then the camera glides on to the next.
+ */
+export const STORY: { cx: number; cy: number; z: number; place: string; line: string }[] = [
+  { cx: 150, cy: 630, z: 2.0, place: 'Japan', line: 'Tea beneath the cherry blossoms' },
+  { cx: 450, cy: 470, z: 1.9, place: 'Switzerland', line: 'A village asleep under the Matterhorn' },
+  { cx: 800, cy: 560, z: 2.1, place: 'China', line: 'Sky lanterns rising over the old bridge' },
+  { cx: 720, cy: 690, z: 1.8, place: 'Vietnam & Thailand', line: 'Lotus, lilies and lantern boats on the lake' },
+  { cx: 1270, cy: 500, z: 2.0, place: 'United Kingdom & Australia', line: 'The London Eye and the Opera House by the water' },
+  { cx: 1520, cy: 440, z: 2.0, place: 'France', line: 'The Eiffel Tower, sparkling over Paris' },
+  { cx: 1440, cy: 790, z: 2.0, place: 'Italy', line: 'An evening at the Colosseum' },
+];
+const DWELL = 0.05; // scroll spent holding each chapter
+const MOVE = 0.062; // scroll spent gliding to the next
+/** where the overview (everything in view, headline back) arrives and holds until the closing */
+const OVERVIEW_AT = STORY.length * (DWELL + MOVE);
 const PATH = (phone: boolean, visW: number, visH: number): Shot[] => {
-  // desktops keep a little more of the world in frame so both shores read (the village, the gardens)
+  // the overview: desktops keep a little more of the world in frame so both shores read
   const so = Math.max(visW / 2100, Math.min(1, visH / (phone ? 780 : 1000)));
   const hw = visH / so;
-  // the tea party, path lanterns and jetty (world y ~830) stay inside the frame with a margin
   const co = Math.max(450, 836 - hw * 0.44);
-  // the whole world from the first frame; scrolling only leans in a touch (phones pan across it instead)
-  return phone
-    ? [
-        { p: 0, cx: 260, cy: co, s: so },
-        { p: 0.55, cx: 1420, cy: co, s: so },
-      ]
-    : [
-        { p: 0, cx: 800, cy: co, s: so },
-        { p: 0.55, cx: 800, cy: co - 12, s: so * 1.05 },
-      ];
+  const keys: Shot[] = [];
+  STORY.forEach((c, i) => {
+    const z = phone ? 1 + (c.z - 1) * 0.25 : c.z;
+    const p0 = i * (DWELL + MOVE);
+    keys.push({ p: p0, cx: c.cx, cy: phone ? Math.min(c.cy, co + 60) : c.cy, s: so * z });
+    keys.push({ p: p0 + DWELL, cx: c.cx, cy: phone ? Math.min(c.cy, co + 60) : c.cy, s: so * z });
+  });
+  keys.push({ p: OVERVIEW_AT, cx: 800, cy: co, s: so });
+  return keys;
 };
-const CLOSE_AT = 0.55;
+const CLOSE_AT = OVERVIEW_AT + 0.07;
 /** Test: aurora curtains over the mountains, merging into the night sky. Set false to remove. */
 const AURORA = true;
 /** The mountain now stands on the left (peak moved from x 1602 to 400); the aurora moves with it, unchanged. */
@@ -83,8 +99,12 @@ function cameraAt(P: number, path: Shot[]) {
     const a = path[i];
     const b = path[i + 1];
     if (P <= b.p) {
-      const t = smooth((P - a.p) / (b.p - a.p));
-      return { p: P, cx: a.cx + (b.cx - a.cx) * t, cy: a.cy + (b.cy - a.cy) * t, s: a.s + (b.s - a.s) * t };
+      const u = (P - a.p) / (b.p - a.p);
+      const t = u * u * u * (u * (u * 6 - 15) + 10); // smootherstep: no jolt as a glide starts or ends
+      const dist = Math.hypot(b.cx - a.cx, b.cy - a.cy);
+      const swoop = 1 - Math.min(0.28, dist / 2600) * Math.sin(Math.PI * t); // pull back a little while travelling
+      const s = Math.exp(Math.log(a.s) + (Math.log(b.s) - Math.log(a.s)) * t) * swoop;
+      return { p: P, cx: a.cx + (b.cx - a.cx) * t, cy: a.cy + (b.cy - a.cy) * t, s };
     }
   }
   return path[path.length - 1];
@@ -165,6 +185,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
   const skyCv = useRef<HTMLCanvasElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const tip = useRef<HTMLDivElement>(null);
+  const capEl = useRef<HTMLDivElement>(null);
   const [revealed, setRevealed] = useState(false);
   const [spot, setSpot] = useState<string | null>(null);
   const onPickRef = useRef(onPick);
@@ -506,8 +527,26 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         const t = `translate(${sh.x.toFixed(1)} ${(sh.y + part * 260).toFixed(1)})`;
         if (fore.getAttribute('transform') !== t) fore.setAttribute('transform', t);
       }
-      const words = 1;
+      const words = Math.max(1 - smooth(clamp(Ps / 0.035)), smooth(clamp((Ps - (OVERVIEW_AT - 0.04)) / 0.05)));
       setVar('--words', words.toFixed(3));
+      // the chapter caption: fades in while a chapter holds, out as the camera moves on
+      {
+        const seg = DWELL + MOVE;
+        const i = Math.min(STORY.length - 1, Math.max(0, Math.floor((Ps + MOVE * 0.35) / seg)));
+        const local = Ps - i * seg;
+        const vis = Ps >= OVERVIEW_AT - 0.01 ? 0 : clamp(Math.min((local + MOVE * 0.35) / (MOVE * 0.35), (DWELL + MOVE * 0.4 - local) / (MOVE * 0.3)));
+        const capVis = i === 0 ? Math.min(vis, smooth(clamp((Ps - 0.012) / 0.03))) : vis;
+        setVar('--cap', capVis.toFixed(3));
+        if (capEl.current && capEl.current.dataset.i !== String(i)) {
+          capEl.current.dataset.i = String(i);
+          const pl = capEl.current.querySelector('.culture-cap-place');
+          const ln = capEl.current.querySelector('.culture-cap-line');
+          const nm = capEl.current.querySelector('.culture-cap-num');
+          if (pl) pl.textContent = STORY[i].place;
+          if (ln) ln.textContent = STORY[i].line;
+          if (nm) nm.textContent = `${String(i + 1).padStart(2, '0')} / ${String(STORY.length).padStart(2, '0')}`;
+        }
+      }
       setVar('--start', (1 - smooth(clamp(Ps / 0.08))).toFixed(3));
       setVar('--close', closeP.toFixed(3));
       const rv = words > 0.5 && closeP < 0.2;
@@ -809,13 +848,13 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       const run = Math.max(1, el.offsetHeight - st.offsetHeight);
       const P = clamp(-r.top / run);
       if (Ps < 0 || reduce) Ps = P;
-      else Ps += (P - Ps) * (1 - Math.exp(-dt * 7));
+      else Ps += (P - Ps) * (1 - Math.exp(-dt * 4.2));
       const speed = Math.abs(P - lastP) / Math.max(dt, 0.001);
       lastP = P;
       const closeP = clamp((Ps - CLOSE_AT) / (1 - CLOSE_AT));
       const blossom = 0.35 * (1 - closeP);
       const pink = 0.38 * (1 - closeP);
-      scrollPar = clamp(Ps / CLOSE_AT);
+      scrollPar = 0;
       const starVis = 1 - pink * 0.6;
 
       // petal gusts carry the camera between moments; stronger when you scroll faster
@@ -1271,13 +1310,13 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         let fa = 1;
         if (B.kind === 'hoian') {
           const span = 220;
-          const u = reduce ? 0.3 : ((T * 3.2 + 70) % span) / span;
-          bx = B.x + 70 - u * span;
+          const u = reduce ? 0.3 : ((T * 4.4 + 70) % span) / span;
+          bx = B.x - 150 + u * span; // from near the bridge toward the Eiffel Tower
           fa = clamp(Math.min(u, 1 - u) / 0.12);
         } else if (B.kind === 'thai') {
           // the market boat paddles slowly across toward the cherry tree
           const span = 230;
-          const u = reduce ? 0.4 : ((T * 2.6 + 40) % span) / span;
+          const u = reduce ? 0.4 : ((T * 3.6 + 40) % span) / span;
           bx = B.x + 115 - u * span;
           fa = clamp(Math.min(u, 1 - u) / 0.12);
         }
@@ -2021,6 +2060,13 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
             <span className="culture-start-line" aria-hidden />
             Scroll to explore
           </p>
+        </div>
+
+        {/* the story: one caption per chapter */}
+        <div ref={capEl} className="culture-cap" aria-live="polite" data-i="0">
+          <span className="culture-cap-num">01 / {String(STORY.length).padStart(2, '0')}</span>
+          <span className="culture-cap-place">{STORY[0].place}</span>
+          <span className="culture-cap-line">{STORY[0].line}</span>
         </div>
 
         {/* the words, once the whole world is in view */}

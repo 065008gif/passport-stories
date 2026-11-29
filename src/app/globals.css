@@ -2584,8 +2584,27 @@ footer.bg-ink {
 /* ==================================================================
    HOME · The Culture Map hero (illustrated world, three states)
    ================================================================== */
-.culture-hero { height: 300vh; }
-@media (max-width: 767px) { .culture-hero { height: 330vh; } }
+.culture-hero { height: 1000vh; }
+@media (max-width: 767px) { .culture-hero { height: 900vh; } }
+/* the story's chapter caption, low on the left, over a soft shade */
+.culture-cap {
+  position: absolute; z-index: 6; left: clamp(1rem, 5vw, 4.5rem); bottom: clamp(5.5rem, 12vh, 8rem);
+  display: flex; flex-direction: column; gap: 0.25rem;
+  max-width: min(30rem, 84vw);
+  padding: 1rem 1.25rem 1.05rem;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(20, 10, 48, 0.62), rgba(40, 18, 80, 0.42));
+  border: 1px solid rgba(255, 232, 194, 0.22);
+  box-shadow: 0 18px 40px rgba(8, 4, 24, 0.35);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  pointer-events: none;
+  opacity: var(--cap, 0);
+  transform: translateY(calc((1 - var(--cap, 0)) * 14px));
+}
+.culture-cap-num { font-family: var(--ps-font-mono, ui-monospace, monospace); font-size: 0.72rem; letter-spacing: 0.18em; color: #ffcf8a; }
+.culture-cap-place { font-family: 'Ranade', var(--ps-font-display, serif); font-size: clamp(1.35rem, 2.2vw, 1.9rem); font-weight: 700; line-height: 1.1; }
+.culture-cap-line { font-size: clamp(0.92rem, 1.2vw, 1.05rem); color: rgba(255, 240, 225, 0.88); }
 .culture-stage {
   --words: 0;
   --start: 1;
