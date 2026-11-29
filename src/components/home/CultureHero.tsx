@@ -122,7 +122,7 @@ const LIGHTS: { x: number; y: number; d: number; r: number; c: 0 | 1; ry: number
   { x: LM.opera.x + 10, y: 593, d: 0.25, r: 0.45, c: 1, ry: 616, rl: 64 },
   { x: LM.opera.x + 90, y: 592, d: 0.25, r: 0.4, c: 1, ry: 616, rl: 56 },
   // the boats' lanterns, reflected in the lake
-  ...LM.boats.filter((b) => b.kind !== 'hoian').map((b) => ({ x: b.x, y: b.y - (b.kind === 'hoian' ? 30 : 14), d: b.d, r: b.kind === 'hoian' ? 0.75 : 0.35, c: 1 as const, ry: b.y + 4, rl: b.kind === 'hoian' ? 46 : 22 })),
+  ...LM.boats.filter((b) => b.kind === 'sampan').map((b) => ({ x: b.x, y: b.y - (b.kind === 'hoian' ? 30 : 14), d: b.d, r: b.kind === 'hoian' ? 0.75 : 0.35, c: 1 as const, ry: b.y + 4, rl: b.kind === 'hoian' ? 46 : 22 })),
   // windows in the Swiss village
   ...LM.village.chalets.flatMap(([x, y, w]) => [-0.25, 0.25].map((f) => ({ x: x + f * w, y: y - w * 0.62 * 0.86 + 3, d: 0.25, r: 0.18, c: 1 as const, ry: 0, rl: 0 }))),
   // the Colosseum's lit arcades and the lamps on its path
@@ -1274,6 +1274,12 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           const u = reduce ? 0.3 : ((T * 3.2 + 70) % span) / span;
           bx = B.x + 70 - u * span;
           fa = clamp(Math.min(u, 1 - u) / 0.12);
+        } else if (B.kind === 'thai') {
+          // the market boat paddles slowly across toward the cherry tree
+          const span = 230;
+          const u = reduce ? 0.4 : ((T * 2.6 + 40) % span) / span;
+          bx = B.x + 115 - u * span;
+          fa = clamp(Math.min(u, 1 - u) / 0.12);
         }
         if (fa <= 0.01) continue;
         const bob = reduce ? 0 : Math.sin(T * 0.9 + t0) * 0.35;
@@ -1335,8 +1341,8 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         ctx.scale(sc * k * B.dir, sc * k);
         ctx.globalAlpha = (1) * fa;
         const wood = ctx.createLinearGradient(0, -16, 0, 4);
-        wood.addColorStop(0, B.kind === 'thai' ? '#b8743c' : '#9a5a32');
-        wood.addColorStop(0.55, B.kind === 'thai' ? '#7a4422' : '#6a3420');
+        wood.addColorStop(0, B.kind === 'thai' ? '#e0975a' : '#9a5a32');
+        wood.addColorStop(0.55, B.kind === 'thai' ? '#a85e30' : '#6a3420');
         wood.addColorStop(1, '#2e1612');
         ctx.fillStyle = wood;
         hull();
@@ -1482,7 +1488,19 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           });
         } else if (B.kind === 'thai') {
           // baskets of fruit and flowers, a vendor in a wide ngob hat, a paddle
-          ctx.fillStyle = '#c8964a';
+          // a soft warm light over the market goods so the boat reads on the dark water
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.45 * fa;
+          ctx.drawImage(halo, -40, -30, 80, 34);
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.globalAlpha = fa;
+          ctx.strokeStyle = '#ffd890';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(-50, -5.5);
+          ctx.quadraticCurveTo(0, -3.4, 50, -5.5);
+          ctx.stroke();
+          ctx.fillStyle = '#d8a656';
           for (const bxx of [-22, -6, 10, 26]) {
             ctx.beginPath();
             ctx.ellipse(bxx, -6, 7, 2.6, 0, 0, Math.PI * 2);
@@ -1494,7 +1512,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
             for (let j = 0; j < 7; j++) {
               ctx.fillStyle = fruit[(fi++ + j) % fruit.length];
               ctx.beginPath();
-              ctx.arc(bxx - 5 + (j % 4) * 3.2, -8 - (j > 3 ? 2.6 : 0.6), 1.7, 0, Math.PI * 2);
+              ctx.arc(bxx - 5 + (j % 4) * 3.2, -8 - (j > 3 ? 2.6 : 0.6), 2, 0, Math.PI * 2);
               ctx.fill();
             }
           }

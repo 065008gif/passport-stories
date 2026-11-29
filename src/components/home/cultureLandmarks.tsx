@@ -42,7 +42,7 @@ export const LM = {
   colosseum: { x: 1420, y: 716, a: 136, b: 36, h: 98 },
   boats: [
     { kind: 'hoian', x: 1178, y: 688, len: 132, dir: -1, d: 0.42 },
-    { kind: 'thai', x: 424, y: 676, len: 96, dir: 1, d: 0.42 },
+    { kind: 'thai', x: 410, y: 674, len: 134, dir: -1, d: 0.42 },
     { kind: 'sampan', x: 1508, y: 646, len: 46, dir: -1, d: 0.42 },
   ] as { kind: 'hoian' | 'thai' | 'sampan'; x: number; y: number; len: number; dir: 1 | -1; d: number }[],
   coloLamps: [
