@@ -1,10 +1,10 @@
 /**
- * Landmarks and gardens for the Culture Map hero, drawn as static SVG
- * (anything that moves is painted on the light canvas by CultureHero):
- *   London Eye (skyline), Eiffel Tower with Paris rooftops (skyline),
- *   Sydney Opera House on its peninsula (water), Swiss village terrace (water),
- *   Gardens by the Bay with Supertrees and the Skyway (right bank),
- *   the hanami picnic under the cherry tree (left bank).
+ * Landmarks and landscape for the Culture Map hero, drawn as static SVG
+ * (anything that moves is painted on the light canvas by CultureHero).
+ * Left: the cherry garden and hanami picnic, a natural far shore under the mountain.
+ * Right: London (the Eye, terraces, a waterfront street with a bus), Gardens by the Bay,
+ * Paris and the Eiffel Tower on the skyline; the Opera House on the waterfront;
+ * the Colosseum on the near bank.
  * The positions below are shared with CultureHero through LM.
  */
 import React from 'react';
@@ -20,37 +20,32 @@ function rnd(seed: number) {
 
 /* shared geometry (world units) */
 export const LM = {
-  eye: { x: 462, y: 516, r: 68, caps: 32 },
-  eiffel: { x: 568, base: 606, top: 370, w: 47 },
-  opera: { x: 1104, base: 636 },
+  eye: { x: 1150, y: 470, r: 74, caps: 36 },
+  eiffel: { x: 1574, base: 600, top: 368, w: 44 },
+  opera: { x: 1182, base: 660 },
   supertrees: [
-    [1212, 728, 236, 48],
-    [1284, 716, 304, 62],
-    [1354, 722, 254, 54],
-    [1418, 732, 192, 42],
+    [1306, 598, 170, 36],
+    [1360, 596, 232, 46],
+    [1418, 598, 196, 40],
+    [1470, 598, 148, 31],
   ] as [number, number, number, number][],
   skyway: [
-    [1212, 612],
-    [1247, 622],
-    [1282, 606],
-    [1317, 620],
-    [1352, 608],
+    [1306, 528],
+    [1333, 536],
+    [1360, 522],
+    [1389, 534],
+    [1418, 524],
   ] as [number, number][],
-  chalets: [
-    [1494, 574, 40],
-    [1552, 570, 52],
-    [1612, 566, 40],
-  ] as [number, number, number][],
-  flag: { x: 1522, base: 576, top: 534 },
-  chimneys: [
-    [1502, 544],
-    [1566, 530],
-    [1618, 538],
+  // street lamps on the waterfront street
+  lamps: [1340, 1400, 1460, 1530, 1600, 1660, 1720, 1790, 1860],
+  road: { y: 600, x0: 1300, x1: 1960 },
+  colosseum: { x: 1420, y: 722, a: 150, b: 62, h: 84 },
+  coloLamps: [
+    [1080, 884],
+    [1200, 892],
+    [1610, 906],
+    [1790, 902],
   ] as [number, number][],
-  // the promenade along the far shore: lamps (world x) and the stretch people stroll along in front of the landmarks
-  lamps: [-240, -120, 0, 120, 236, 352, 506, 636, 760, 884, 1008, 1068],
-  stroll: [352, 592] as [number, number],
-  villagePath: [1480, 1636] as [number, number],
 };
 
 /* the quadratic Skyway curve, t in 0..1 over the whole walk */
@@ -123,6 +118,11 @@ export function LandmarkDefs() {
         <stop offset=".55" stopColor="#94522a" />
         <stop offset="1" stopColor="#5c2e18" />
       </linearGradient>
+      <linearGradient id="lm-forecourt" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#2e2858" />
+        <stop offset=".55" stopColor="#4a3c86" />
+        <stop offset="1" stopColor="#7a68b0" />
+      </linearGradient>
       <linearGradient id="lm-park" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor="#3a8a74" />
         <stop offset="1" stopColor="#1a4a48" />
@@ -154,6 +154,46 @@ export function LandmarkDefs() {
         <stop offset="0" stopColor="#6a3ae0" />
         <stop offset=".6" stopColor="#3a2aa0" />
         <stop offset="1" stopColor="#1c1e6a" />
+      </linearGradient>
+      <radialGradient id="lm-arch-lit" cx=".5" cy=".75" r=".8">
+        <stop offset="0" stopColor="#fff2c0" />
+        <stop offset=".45" stopColor="#ffbe5a" />
+        <stop offset="1" stopColor="#b85a2a" />
+      </radialGradient>
+      <linearGradient id="lm-arch-dark" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#2a1426" />
+        <stop offset="1" stopColor="#5a2a34" />
+      </linearGradient>
+      <linearGradient id="lm-colo-wall" gradientUnits="userSpaceOnUse" x1="1270" y1="0" x2="1570" y2="0">
+        <stop offset="0" stopColor="#f6cf92" />
+        <stop offset=".35" stopColor="#e8b06e" />
+        <stop offset=".7" stopColor="#cf8e5a" />
+        <stop offset="1" stopColor="#8a5a62" />
+      </linearGradient>
+      <linearGradient id="lm-colo-shade" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#fff0d0" stopOpacity=".25" />
+        <stop offset=".6" stopColor="#7a4a6a" stopOpacity="0" />
+        <stop offset="1" stopColor="#3a1e4a" stopOpacity=".55" />
+      </linearGradient>
+      <linearGradient id="lm-colo-inner" gradientUnits="userSpaceOnUse" x1="1290" y1="0" x2="1560" y2="0">
+        <stop offset="0" stopColor="#d89c66" />
+        <stop offset="1" stopColor="#8a5a5a" />
+      </linearGradient>
+      <radialGradient id="lm-cavea" cx=".5" cy=".62" r=".6">
+        <stop offset="0" stopColor="#8a4e4a" />
+        <stop offset=".6" stopColor="#c28658" />
+        <stop offset="1" stopColor="#e6b078" />
+      </radialGradient>
+      <radialGradient id="lm-plaza" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stopColor="#e8d0b4" />
+        <stop offset=".75" stopColor="#c8ac9c" />
+        <stop offset="1" stopColor="#8e7a8e" stopOpacity="0" />
+      </radialGradient>
+      <linearGradient id="lm-bank-r" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#3a9a6e" />
+        <stop offset=".35" stopColor="#24785a" />
+        <stop offset=".75" stopColor="#17504a" />
+        <stop offset="1" stopColor="#0e3038" />
       </linearGradient>
       <pattern id="lm-gingham" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="skewX(-18)">
         <rect width="16" height="16" fill="#fff1e2" />
@@ -247,10 +287,9 @@ export function EiffelTower() {
   };
   // Paris at the foot of the tower
   const blocks: [number, number, number][] = [
-    [504, 20, 16],
-    [636, 24, 20],
-    [662, 22, 15],
-    [686, 18, 12],
+    [X - 74, 20, 16],
+    [X + 56, 24, 20],
+    [X + 82, 22, 15],
   ];
   return (
     <g data-spot="eiffel" className="cw-spot">
@@ -288,7 +327,7 @@ export function EiffelTower() {
         </g>
       ))}
       {Array.from({ length: 13 }, (_, k) => {
-        const tx = 508 + k * 11.5 + (k % 2) * 3;
+        const tx = X - 70 + k * 11.5 + (k % 2) * 3;
         const tr = 5 + (k % 3);
         return (
           <g key={k}>
@@ -311,7 +350,7 @@ function ShellPath({ s, by }: { s: Shell; by: number }) {
   const bx = fx + bw;
   const body = `M${fx},${by} Q${fx - bw * 0.06},${by - h * 0.62} ${ax},${ay} Q${ax + bw * 0.7},${ay + h * 0.12} ${bx},${by} Q${fx + bw * 0.5},${by - h * 0.16} ${fx},${by} Z`;
   const shadow = `M${ax},${ay} Q${ax + bw * 0.7},${ay + h * 0.12} ${bx},${by} L${bx - bw * 0.3},${by - h * 0.08} Q${ax + bw * 0.3},${ay + h * 0.5} ${ax},${ay} Z`;
-  const tiles = [0.28, 0.48, 0.68].map((t) => `M${fx + bw * t * 0.9},${by - h * 0.12 * (1 - t)} Q${fx + bw * t * 0.4},${by - h * (0.55 + t * 0.15)} ${ax + bw * t * 0.12},${ay + h * t * 0.12}`).join(' ');
+  const tiles = [0.16, 0.3, 0.44, 0.58, 0.72, 0.85].map((t) => `M${fx + bw * t * 0.9},${by - h * 0.12 * (1 - t)} Q${fx + bw * t * 0.4},${by - h * (0.55 + t * 0.15)} ${ax + bw * t * 0.12},${ay + h * t * 0.12}`).join(' ');
   const flip = dir === -1 ? `translate(${2 * fx + bw} 0) scale(-1 1)` : undefined;
   return (
     <g transform={flip}>
@@ -341,7 +380,11 @@ export function OperaHouse() {
   const by = LM.opera.base;
   return (
     <g data-spot="opera" className="cw-spot">
-      <g transform="translate(200.4 71.6) scale(.85)">
+      <path d="M1026,610 L1046,602 L1336,600 C1346,626 1344,666 1334,690 C1240,698 1120,700 1032,698 Z" fill="url(#lm-forecourt)" />
+      <path d="M1032,698 C1120,700 1240,698 1334,690 L1332,700 C1240,708 1120,710 1032,708 Z" fill="#45387a" />
+      <path d="M1032,698 C1120,700 1240,698 1334,690" fill="none" stroke="#efe4ff" strokeWidth="1" opacity=".7" />
+
+      <g transform="translate(-170.9 -189.9) scale(1.28)">
       {/* the reflection, broken up by the canvas ripples */}
       <g opacity=".2" transform={`translate(0 ${by * 2 + 80}) scale(1 -1)`}>
         {[...OPERA_SHELLS_BACK, ...OPERA_SHELLS_FRONT].map((s, i) => (
@@ -367,254 +410,478 @@ export function OperaHouse() {
       <Person x={958} y={688} h={17} l={LOOKS.sydney} pose="wave" />
       <Person x={968} y={687} h={14} l={LOOKS.visitorB} facing={-1} />
       </g>
-      <Person x={1150} y={624} h={12} l={LOOKS.visitorA} pose="walk" facing={-1} />
-      <Person x={1160} y={625} h={11} l={LOOKS.visitorC} pose="walk" facing={-1} phase={1} />
-      <Person x={1216} y={618} h={11.5} l={LOOKS.londoner} pose="point" />
+      <Person x={1062} y={697} h={16} l={LOOKS.visitorB} pose="walk" />
+      <Person x={1074} y={697} h={15} l={LOOKS.londoner} pose="walk" phase={1} />
+      <Person x={1300} y={693} h={15} l={LOOKS.visitorC} pose="point" facing={-1} />
     </g>
   );
 }
 
-/* ================================ SWISS VILLAGE ================================ */
-function Pine({ x, y, h }: { x: number; y: number; h: number }) {
+/* ================================ CITY ================================ */
+/* a London terrace: brick or stucco, sash windows, a parapet and chimney pots */
+function Terrace({ x, w, h, y = 600, tone = 0, seed = 1 }: { x: number; w: number; h: number; y?: number; tone?: number; seed?: number }) {
+  const r = rnd(seed * 7919 + 13);
+  const face = ['#9a5a5e', '#e2cdb8', '#7a5a7a', '#c98a6a'][tone % 4];
+  const dark = ['#6a3a48', '#a8908e', '#54405e', '#8a5a52'][tone % 4];
+  const cols = Math.max(2, Math.floor(w / 6));
+  const rows = Math.max(1, Math.floor((h - 6) / 7));
   return (
     <g>
-      <rect x={x - h * 0.04} y={y - h * 0.18} width={h * 0.08} height={h * 0.18} fill="#4a2e22" />
-      {[0, 1, 2].map((k) => {
-        const ty = y - h * 0.15 - k * h * 0.26;
-        const w = h * (0.36 - k * 0.08);
+      <rect x={x} y={y - h} width={w} height={h} fill={face} />
+      <rect x={x + w * 0.62} y={y - h} width={w * 0.38} height={h} fill={dark} opacity=".45" />
+      <rect x={x - 0.8} y={y - h - 2} width={w + 1.6} height="2.2" fill="#f2e2cc" opacity=".8" />
+      <path d={`M${x},${y - h - 2} L${x + w * 0.12},${y - h - 6} L${x + w * 0.88},${y - h - 6} L${x + w},${y - h - 2} Z`} fill="#4a4a7e" />
+      {Array.from({ length: Math.max(1, Math.floor(w / 14)) }, (_, k) => {
+        const cx = x + 5 + k * 14 + r() * 3;
         return (
           <g key={k}>
-            <path d={`M${x - w},${ty} L${x},${ty - h * 0.42} L${x + w},${ty} Z`} fill={k === 2 ? '#2a6a50' : '#1f5240'} />
-            <path d={`M${x - w},${ty} L${x},${ty - h * 0.42}`} stroke="#7ad0a0" strokeWidth=".8" opacity=".55" />
-            <path d={`M${x},${ty - h * 0.42} L${x + w},${ty} L${x + w * 0.2},${ty} Z`} fill="#0e2e28" opacity=".35" />
+            <rect x={cx - 2.4} y={y - h - 11} width="4.8" height="6" fill={dark} />
+            <rect x={cx - 2.8} y={y - h - 12} width="5.6" height="1.4" fill="#e8d6c0" opacity=".8" />
+            {[-1.3, 0, 1.3].map((d) => (
+              <rect key={d} x={cx + d - 0.45} y={y - h - 14} width=".9" height="2.2" fill="#c8704a" />
+            ))}
           </g>
         );
       })}
+      {Array.from({ length: rows }, (_, rr) =>
+        Array.from({ length: cols }, (_, cc) => {
+          const lit = r() < 0.55;
+          const wx = x + 2 + cc * ((w - 4) / cols) + ((w - 4) / cols - 2.6) / 2;
+          const wy = y - h + 4 + rr * 7;
+          return (
+            <g key={`${rr}-${cc}`}>
+              <rect x={wx} y={wy} width="2.6" height="4" fill={lit ? '#ffd88a' : '#3a2a4a'} />
+              {lit && <rect x={wx} y={wy + 1.9} width="2.6" height=".35" fill="#a8703a" />}
+              <rect x={wx - 0.4} y={wy + 4} width="3.4" height=".5" fill="#f2e2cc" opacity=".6" />
+            </g>
+          );
+        }),
+      )}
+      <rect x={x + w * 0.4} y={y - 5} width="3" height="5" rx="1.4" fill="#2a1e3a" />
+      <path d={`M${x},${y - h} L${x},${y}`} stroke="#ffe8d0" strokeWidth=".6" opacity=".5" />
     </g>
   );
 }
 
-function Chalet({ x, y, w }: { x: number; y: number; w: number }) {
-  const h = w * 0.62;
-  const st = h * 0.3;
-  const roofH = w * 0.36;
-  const left = x - w / 2;
-  const right = x + w / 2;
-  const eave = w * 0.14;
-  const wins = w > 46 ? 3 : 2;
+/* London behind the Eye, and the rooftops that lead on to Paris and the tower */
+export function CityBack() {
   return (
     <g>
-      <ellipse cx={x} cy={y + 1.5} rx={w * 0.68} ry="3.2" fill="#0b2a22" opacity=".45" />
-      {/* stone ground floor and timber upper floor */}
-      <rect x={left} y={y - st} width={w} height={st} fill="#9490b0" />
-      {Array.from({ length: Math.round(w / 7) }, (_, k) => (
-        <path key={k} d={`M${left + k * 7 + (k % 2) * 2},${y - st} L${left + k * 7 + (k % 2) * 2},${y - st / 2} M${left + k * 7 + 3.5},${y - st / 2} L${left + k * 7 + 3.5},${y}`} stroke="#6a6488" strokeWidth=".6" />
+      {/* a soft rise of land behind the city */}
+      <path d="M940,604 C1040,588 1160,580 1280,582 C1420,584 1560,574 1700,566 C1800,562 1860,562 1900,562 L1900,606 L940,606 Z" fill="url(#lm-park)" opacity=".9" />
+      {([
+        [1046, 24, 22, 1],
+        [1072, 20, 30, 0],
+        [1094, 26, 24, 3],
+        [1206, 22, 28, 1],
+        [1230, 26, 20, 0],
+        [1256, 20, 32, 2],
+        [1486, 18, 22, 1],
+        [1626, 22, 26, 0],
+        [1650, 26, 34, 3],
+        [1678, 20, 24, 1],
+        [1700, 28, 30, 2],
+        [1760, 24, 22, 0],
+        [1786, 22, 32, 1],
+        [1812, 30, 26, 3],
+        [1846, 24, 34, 0],
+        [1872, 28, 24, 2],
+      ] as [number, number, number, number][]).map(([x, w, h, t], i) => (
+        <Terrace key={i} x={x} w={w} h={h} tone={t} seed={i + 3} />
       ))}
-      <path d={`M${left},${y - st / 2} L${right},${y - st / 2}`} stroke="#6a6488" strokeWidth=".6" />
-      <rect x={left} y={y - h} width={w} height={h - st} fill="url(#lm-wood)" />
-      {Array.from({ length: Math.floor((h - st) / 3.2) }, (_, k) => (
-        <path key={k} d={`M${left},${y - h + 3.2 * (k + 1)} L${right},${y - h + 3.2 * (k + 1)}`} stroke="#4a2412" strokeWidth=".45" opacity=".55" />
-      ))}
-      {/* gable and roof */}
-      <path d={`M${left},${y - h} L${x},${y - h - roofH * 0.82} L${right},${y - h} Z`} fill="url(#lm-wood)" />
-      <path d={`M${left - eave},${y - h + 2} L${x},${y - h - roofH} L${right + eave},${y - h + 2} L${right + eave - 3},${y - h + 4} L${x},${y - h - roofH + 4} L${left - eave + 3},${y - h + 4} Z`} fill="#4e2618" />
-      <path d={`M${left - eave},${y - h + 2} L${x},${y - h - roofH}`} stroke="#c89070" strokeWidth="1.2" />
-      <path d={`M${x},${y - h - roofH} L${right + eave},${y - h + 2}`} stroke="#2a120a" strokeWidth="1.2" />
-      <path d={`M${left - eave + 3},${y - h + 4} L${x},${y - h - roofH + 4} L${right + eave - 3},${y - h + 4}`} fill="none" stroke="#f6ead8" strokeWidth=".9" strokeDasharray="1.6 1.4" />
-      {/* gable window */}
-      <rect x={x - 3} y={y - h - roofH * 0.42} width="6" height="6" rx="1" fill="#ffd77a" />
-      {/* balcony with geraniums */}
-      <rect x={left - 2} y={y - h * 0.56} width={w + 4} height="2" fill="#3e1c0e" />
-      {Array.from({ length: Math.round(w / 3) + 1 }, (_, k) => (
-        <rect key={k} x={left - 1.5 + k * 3} y={y - h * 0.56 - 5} width=".9" height="5" fill="#f2e4cc" opacity=".85" />
-      ))}
-      <rect x={left - 2} y={y - h * 0.56 - 6} width={w + 4} height="1.2" fill="#f2e4cc" />
-      {Array.from({ length: Math.round(w / 2.6) }, (_, k) => (
-        <circle key={k} cx={left + 1 + k * 2.6} cy={y - h * 0.56 - 7.4 - (k % 2) * 0.8} r="1.3" fill={k % 3 ? '#ff3b4a' : '#ff8aa0'} />
-      ))}
-      {/* lit windows with green shutters */}
-      {Array.from({ length: wins }, (_, k) => {
-        const wx = left + ((k + 0.5) * w) / wins;
-        return (
-          <g key={k}>
-            <rect x={wx - 3.2} y={y - h * 0.86} width="6.4" height="7" fill="#ffd77a" />
-            <path d={`M${wx},${y - h * 0.86} L${wx},${y - h * 0.86 + 7} M${wx - 3.2},${y - h * 0.86 + 3.5} L${wx + 3.2},${y - h * 0.86 + 3.5}`} stroke="#8a4a26" strokeWidth=".6" />
-            <rect x={wx - 6} y={y - h * 0.86} width="2.4" height="7" fill="#2e7d32" />
-            <rect x={wx + 3.6} y={y - h * 0.86} width="2.4" height="7" fill="#2e7d32" />
-            {k !== Math.floor(wins / 2) && <rect x={wx - 3} y={y - st + 2} width="6" height="6" fill="#ffcf6a" opacity=".9" />}
-          </g>
-        );
-      })}
-      <rect x={x - 3.5} y={y - st + 1} width="7" height={st - 1} rx="1" fill="#4a2010" />
-      <circle cx={x + 2} cy={y - st / 2} r=".7" fill="#ffd27a" />
+      {/* a church spire among the roofs */}
+      <path d="M1736,600 L1736,560 L1742,548 L1748,560 L1748,600 Z" fill="#c8a8b8" />
+      <path d="M1742,548 L1742,520" stroke="#e8d8e8" strokeWidth="1.4" />
+      <path d="M1738,556 L1742,520 L1746,556 Z" fill="#8a7aa8" />
+      <circle cx="1742" cy="570" r="2.4" fill="#ffe8a8" />
     </g>
   );
 }
 
-export function AlpineHillside() {
-  const { flag } = LM;
+/* the waterfront street in front of the city: pavement, kerb, railing, quay wall and lamps */
+export function CityWaterfront() {
   return (
-    <g data-spot="village" className="cw-spot">
-      {/* the hillside rising from the end of the promenade to the foot of the mountain */}
-      <path d="M1040,608 C1150,600 1260,588 1360,578 C1460,568 1540,560 1620,556 C1720,550 1820,546 1900,544 L1900,614 L1040,614 Z" fill="url(#lm-terrace)" />
-      <path d="M1040,608 C1150,600 1260,588 1360,578 C1460,568 1540,560 1620,556 C1720,550 1820,546 1900,544" fill="none" stroke="#c8ffd8" strokeWidth="1.5" opacity=".55" />
-      {['M1200,604 C1300,596 1400,590 1500,586 C1600,582 1700,578 1900,574', 'M1420,596 C1560,590 1700,588 1900,586'].map((d, i) => (
-        <path key={i} d={d} fill="none" stroke="#9ef0c0" strokeWidth="1" opacity=".22" />
+    <g>
+      <path d="M880,596 C940,592 980,592 1020,592 L1960,592 L1960,604 L880,604 Z" fill="#2c2448" />
+      <path d="M880,592 C940,589 980,589 1020,589 L1960,589 L1960,593 L880,595 Z" fill="#c4b0e6" opacity=".55" />
+      <path d="M1020,598 L1960,598" stroke="#f2e6c8" strokeWidth=".5" strokeDasharray="5 4" opacity=".5" />
+      <path d="M880,604 L1960,604 L1960,612 L880,612 Z" fill="#45387a" />
+      <path d="M880,604.4 L1960,604.4" stroke="#efe4ff" strokeWidth="1" opacity=".75" />
+      {Array.from({ length: 55 }, (_, k) => (
+        <path key={k} d={`M${884 + k * 20},605 l0,7`} stroke="#33296a" strokeWidth=".6" />
       ))}
-      {/* the path from the promenade up through the meadow to the village */}
-      <path d="M1072,602 C1140,600 1200,598 1250,592 C1310,586 1340,594 1380,586 C1420,578 1440,584 1470,578 C1500,572 1530,574 1560,570 C1590,566 1620,568 1650,562" fill="none" stroke="#ecdcb4" strokeWidth="2.4" strokeLinecap="round" opacity=".9" />
-      {[1262, 1350, 1440].map((x, k) => (
+      {LM.lamps.map((x) => (
         <g key={x}>
-          <rect x={x - 0.5} y={588 - k * 5 - 8} width="1" height="8" fill="#5a4a6a" />
-          <circle cx={x} cy={588 - k * 5 - 8.5} r="1.2" fill="#fff0c4" />
+          <rect x={x - 0.45} y={580} width=".9" height="11" fill="#2a2038" />
+          <path d={`M${x - 1.7},${580} L${x + 1.7},${580} L${x + 1.1},${577.4} L${x - 1.1},${577.4} Z`} fill="#fff0c4" />
+          <circle cx={x} cy={579} r="3.8" fill="#ffd27a" opacity=".2" />
         </g>
       ))}
-      <Pine x={1300} y={594} h={20} />
-      <Pine x={1318} y={593} h={15} />
-      <Pine x={1440} y={582} h={26} />
-      <Pine x={1460} y={580} h={19} />
-      <Pine x={1652} y={566} h={24} />
-      <Pine x={1672} y={564} h={32} />
-      <Pine x={1710} y={560} h={26} />
-      <Pine x={1770} y={556} h={34} />
-      <Pine x={1810} y={556} h={24} />
-      <Pine x={1860} y={554} h={36} />
-      {[
-        [1530, 580, '#ff6a8a'],
-        [1586, 574, '#ffd25a'],
-        [1636, 570, '#ffffff'],
-        [1508, 584, '#b48cff'],
-        [1400, 590, '#ff9ad0'],
-      ].map(([sx, sy, c], i) => (
-        <g key={i}>
-          <ellipse cx={sx as number} cy={sy as number} rx="6" ry="3.6" fill="#2a6a4a" />
-          {[-3, 0, 3, -1.5, 1.5].map((d, k) => (
-            <circle key={k} cx={(sx as number) + d} cy={(sy as number) - 2 - (k > 2 ? 1.6 : 0)} r=".9" fill={c as string} />
-          ))}
-        </g>
-      ))}
-      {LM.chalets.map(([x, y, w], i) => (
-        <Chalet key={i} x={x} y={y} w={w} />
-      ))}
-      {LM.chimneys.map(([x, y], i) => (
-        <g key={i}>
-          <rect x={x - 2.4} y={y} width="4.8" height="9" fill="#7a7490" />
-          <rect x={x - 3} y={y - 1} width="6" height="1.8" fill="#4a4460" />
-        </g>
-      ))}
-      {/* the flagpole (the flag itself flutters on the canvas) */}
-      <rect x={flag.x - 0.8} y={flag.top} width="1.6" height={flag.base - flag.top} fill="#f1e8da" />
-      <circle cx={flag.x} cy={flag.top - 1} r="1.4" fill="#ffd27a" />
-      {/* villagers talking outside the chalets */}
-      <Person x={1512} y={578} h={20} l={LOOKS.dirndl} pose="wave" facing={-1} />
-      <Person x={1584} y={572} h={19} l={LOOKS.dirndl} pose="hold" facing={1} />
-      <Person x={1594} y={572} h={20} l={LOOKS.swissMan} pose="point" facing={-1} />
-      <Person x={1534} y={578} h={13} l={LOOKS.swissChild} pose="wave" />
+      <Person x={1352} y={591} h={12} l={LOOKS.londoner} pose="walk" />
+      <Person x={1530} y={591} h={12} l={LOOKS.londonerCoat} />
+      <Person x={1538} y={591} h={11.5} l={LOOKS.visitorA} pose="point" facing={-1} />
+      <Person x={1720} y={591} h={12} l={LOOKS.visitorB} pose="hold" />
+      <Person x={1830} y={591} h={12} l={LOOKS.sydney} pose="walk" facing={-1} />
     </g>
   );
 }
 
-/* ================================ THE PROMENADE ================================ */
-/* parkland and trees behind the far-shore promenade (drawn behind the landmarks) */
-export function PromenadeBack() {
+/* the natural far shore on the left, below the mountain: meadows and trees, no buildings */
+export function LeftShore() {
   const trees: [number, number][] = [
-    [-270, 12], [-226, 9], [-180, 13], [-110, 10], [-60, 12], [-10, 9], [50, 13], [110, 10], [170, 12], [232, 9], [290, 12], [336, 8],
-    [618, 9], [650, 12], [706, 10], [742, 13], [800, 9], [846, 12], [910, 10], [960, 13], [1020, 10],
+    [-270, 12], [-226, 9], [-180, 13], [-110, 10], [-60, 12], [-10, 9], [50, 14], [110, 10], [170, 12], [232, 9], [290, 13], [350, 9],
+    [410, 12], [466, 10], [520, 13], [580, 9], [640, 12], [700, 10], [760, 13], [820, 9], [870, 11],
   ];
   return (
     <g>
-      <path d="M-300,598 C-120,584 80,580 280,588 C420,594 520,588 640,584 C760,578 880,582 1000,590 C1040,594 1070,598 1090,604 L1090,606 L-300,606 Z" fill="url(#lm-park)" />
-      <path d="M-300,598 C-120,584 80,580 280,588 C420,594 520,588 640,584 C760,578 880,582 1000,590" fill="none" stroke="#a8f0d0" strokeWidth="1" opacity=".35" />
-      {trees.map(([x, r], i) => (
+      <path d="M-300,598 C-120,584 80,580 280,588 C420,594 520,588 640,584 C760,580 860,586 940,596 L940,606 L-300,606 Z" fill="url(#lm-park)" />
+      <path d="M-300,598 C-120,584 80,580 280,588 C420,594 520,588 640,584 C760,580 860,586 940,596" fill="none" stroke="#a8f0d0" strokeWidth="1" opacity=".35" />
+      {trees.map(([x, rr], i) => (
         <g key={i}>
-          <rect x={x - 0.9} y={598 - r * 0.6} width="1.8" height={r * 0.6} fill="#2a1e30" />
-          <path d={`M${x - r},${598 - r * 0.55} C${x - r * 1.05},${598 - r * 1.6} ${x - r * 0.2},${598 - r * 2.1} ${x + r * 0.2},${598 - r * 1.9} C${x + r},${598 - r * 1.85} ${x + r * 1.1},${598 - r} ${x + r},${598 - r * 0.55} Z`} fill={i % 3 ? '#1d5a4c' : '#24685a'} />
-          <path d={`M${x - r * 0.8},${598 - r * 1.1} C${x - r * 0.7},${598 - r * 1.7} ${x - r * 0.1},${598 - r * 1.95} ${x + r * 0.25},${598 - r * 1.8}`} fill="none" stroke="#7ad8b0" strokeWidth="1.1" opacity=".5" />
-          {i % 4 === 1 && <circle cx={x + r * 0.3} cy={598 - r * 1.2} r={r * 0.22} fill="#ffb8d8" opacity=".55" />}
+          <rect x={x - 0.9} y={598 - rr * 0.6} width="1.8" height={rr * 0.6} fill="#2a1e30" />
+          <path d={`M${x - rr},${598 - rr * 0.55} C${x - rr * 1.05},${598 - rr * 1.6} ${x - rr * 0.2},${598 - rr * 2.1} ${x + rr * 0.2},${598 - rr * 1.9} C${x + rr},${598 - rr * 1.85} ${x + rr * 1.1},${598 - rr} ${x + rr},${598 - rr * 0.55} Z`} fill={i % 3 ? '#1d5a4c' : '#24685a'} />
+          <path d={`M${x - rr * 0.8},${598 - rr * 1.1} C${x - rr * 0.7},${598 - rr * 1.7} ${x - rr * 0.1},${598 - rr * 1.95} ${x + rr * 0.25},${598 - rr * 1.8}`} fill="none" stroke="#7ad8b0" strokeWidth="1.1" opacity=".5" />
+          {i % 4 === 1 && <circle cx={x + rr * 0.3} cy={598 - rr * 1.2} r={rr * 0.22} fill="#ffb8d8" opacity=".55" />}
         </g>
+      ))}
+      <path d="M-300,603 L940,603 L940,610 L-300,610 Z" fill="#1c4a46" />
+      <path d="M-300,603 L940,603" stroke="#9ef0c8" strokeWidth=".9" opacity=".35" />
+      {[60, 260, 470, 700].map((x) => (
+        <ellipse key={x} cx={x} cy={605} rx="6" ry="2.4" fill="#6a5a8a" />
       ))}
     </g>
   );
 }
 
-/* the walkway, balustrade, quay wall, lamps, cafés and strollers (drawn in front of the landmarks) */
-export function PromenadeFront() {
-  const cafe = (x: number, c: string) => (
-    <g>
-      <rect x={x - 9} y={590} width="18" height="8" fill="#f0d6bc" />
-      <rect x={x - 6} y={592} width="5" height="4" fill="#ffd27a" />
-      <rect x={x + 1} y={592} width="5" height="6" fill="#6a3a2a" />
-      <path d={`M${x - 11},${590} L${x - 9},${585} L${x + 9},${585} L${x + 11},${590} Z`} fill={c} />
-      {[-7, -3, 1, 5].map((d) => (
-        <path key={d} d={`M${x + d},${585} L${x + d + 1.6},${585} L${x + d + 2.2},${590} L${x + d + 0.2},${590} Z`} fill="#fff6ec" />
-      ))}
-      {[-18, 15].map((d) => (
-        <g key={d}>
-          <rect x={x + d - 0.3} y={591} width=".6" height="7" fill="#4a3a4a" />
-          <path d={`M${x + d - 4},${592} Q${x + d},${588} ${x + d + 4},${592} Z`} fill={c} opacity=".9" />
-          <rect x={x + d - 2} y={596} width="4" height=".8" fill="#e8dcc8" />
+/* ================================ GARDENS BY THE BAY (right shore) ================================ */
+const ST_SCALE = 0.74;
+export function SkylineGardens() {
+  const P = LM.skyway;
+  const deck = `M${P[0][0]},${P[0][1]} Q${P[1][0]},${P[1][1]} ${P[2][0]},${P[2][1]} Q${P[3][0]},${P[3][1]} ${P[4][0]},${P[4][1]}`;
+  const rail = `M${P[0][0]},${P[0][1] - 4} Q${P[1][0]},${P[1][1] - 4} ${P[2][0]},${P[2][1] - 4} Q${P[3][0]},${P[3][1] - 4} ${P[4][0]},${P[4][1] - 4}`;
+  return (
+    <g data-spot="supertrees" className="cw-spot">
+      {/* the garden floor: flowering beds between the trees */}
+      <path d="M1270,598 C1300,584 1360,578 1420,578 C1460,578 1490,584 1510,596 L1510,600 L1270,600 Z" fill="#1f6a58" />
+      <path d="M1270,598 C1300,584 1360,578 1420,578 C1460,578 1490,584 1510,596" fill="none" stroke="#8af0c8" strokeWidth=".9" opacity=".5" />
+      {LM.supertrees.map(([x, base, H, R], i) => (
+        <g key={i} transform={`translate(${x} ${base}) scale(${ST_SCALE}) translate(${-x} ${-base})`}>
+          <Supertree x={x} base={base} H={H / ST_SCALE} R={R / ST_SCALE} i={i} />
         </g>
       ))}
+      {/* the OCBC Skyway, hung between the trunks */}
+      {P.filter((_, k) => k % 2 === 0).map(([x, y], k) => (
+        <path key={k} d={`M${x},${y - 30} L${x + (k === 0 ? 20 : -20)},${y + 6} M${x},${y - 30} L${x + (k === 2 ? -20 : 20)},${y + 8}`} stroke="#bcd8ff" strokeWidth=".45" opacity=".5" />
+      ))}
+      <path d={deck} fill="none" stroke="#221c4e" strokeWidth="3.4" />
+      <path d={deck} fill="none" stroke="#ffd890" strokeWidth="1" transform="translate(0 -1.3)" />
+      <path d={rail} fill="none" stroke="#e8f8ff" strokeWidth=".7" opacity=".9" />
+      {Array.from({ length: 28 }, (_, k) => {
+        const [x, y] = skywayAt(k / 27);
+        return <line key={k} x1={x} y1={y - 1.3} x2={x} y2={y - 4} stroke="#e8f8ff" strokeWidth=".4" opacity=".7" />;
+      })}
+      {Array.from({ length: 26 }, (_, k) => {
+        const rr = rnd(5100 + k * 61);
+        const x = 1280 + rr() * 222;
+        const y = 586 + rr() * 12 + (x > 1460 ? (x - 1460) * 0.15 : 0);
+        return <circle key={k} cx={x} cy={y} r={1 + rr() * 1.6} fill={['#ff6fae', '#ffd25a', '#b48cff', '#ffffff', '#46d08a'][k % 5]} />;
+      })}
     </g>
   );
+}
+
+/* ================================ COLOSSEUM ================================ */
+function StonePine({ x, y, h }: { x: number; y: number; h: number }) {
+  const r = rnd(Math.round(x * 3 + y));
+  const cy = y - h * 0.78;
+  const w = h * 0.62;
+  const blobs = Array.from({ length: 11 }, (_, k) => {
+    const f = k / 10 - 0.5;
+    return [x + f * w * 1.6 + (r() - 0.5) * 5, cy + Math.pow(Math.abs(f), 1.5) * h * 0.14 + (r() - 0.5) * 4, w * (0.36 + r() * 0.14)] as const;
+  });
   return (
     <g>
-      {/* paving, balustrade and the quay wall */}
-      <path d="M-300,597 L1090,597 L1094,602 L-300,602 Z" fill="#bfaee6" opacity=".55" />
-      <path d="M-300,602 L1094,602 L1094,611 L-300,611 Z" fill="#46387c" />
-      <path d="M-300,602.5 L1094,602.5" stroke="#efe4ff" strokeWidth="1" opacity=".75" />
-      {Array.from({ length: 70 }, (_, k) => (
-        <path key={k} d={`M${-296 + k * 20},603 l0,7`} stroke="#3a2e6a" strokeWidth=".6" />
+      <ellipse cx={x + 4} cy={y + 1} rx={w * 0.5} ry={h * 0.04} fill="#0e2a22" opacity=".35" />
+      <path d={`M${x - 2.6},${y} C${x - 1.5},${y - h * 0.35} ${x + 3},${y - h * 0.55} ${x + 1},${cy + 8} L${x + 4},${cy + 8} C${x + 6},${y - h * 0.55} ${x + 1.5},${y - h * 0.35} ${x + 2.6},${y} Z`} fill="#5a3a32" />
+      <path d={`M${x + 1.5},${y - h * 0.5} C${x - w * 0.2},${cy + 14} ${x - w * 0.45},${cy + 10} ${x - w * 0.6},${cy + 6} M${x + 2.5},${y - h * 0.56} C${x + w * 0.25},${cy + 12} ${x + w * 0.45},${cy + 8} ${x + w * 0.62},${cy + 5}`} fill="none" stroke="#5a3a32" strokeWidth="1.8" />
+      <path d={`M${x - w * 0.98},${cy + 6} C${x - w},${cy - h * 0.16} ${x - w * 0.3},${cy - h * 0.24} ${x},${cy - h * 0.22} C${x + w * 0.4},${cy - h * 0.25} ${x + w},${cy - h * 0.16} ${x + w * 0.98},${cy + 5} C${x + w * 0.5},${cy + h * 0.06} ${x - w * 0.5},${cy + h * 0.07} ${x - w * 0.98},${cy + 6} Z`} fill="#163e32" />
+      {blobs.map(([bx, by, br], k) => (
+        <ellipse key={k} cx={bx} cy={by - h * 0.06} rx={br} ry={br * 0.38} fill="#24583f" />
       ))}
-      {cafe(300, '#d8456a')}
-      {cafe(700, '#2f8a8a')}
-      {LM.lamps.map((x) => (
-        <g key={x}>
-          <rect x={x - 0.45} y={588} width=".9" height="10" fill="#3a2e4a" />
-          <path d={`M${x - 1.6},${588} L${x + 1.6},${588} L${x + 1},${585.6} L${x - 1},${585.6} Z`} fill="#fff0c4" />
-          <circle cx={x} cy={587} r="3.6" fill="#ffd27a" opacity=".22" />
-        </g>
+      {blobs.map(([bx, by, br], k) => (
+        <ellipse key={`h${k}`} cx={bx - br * 0.15} cy={by - h * 0.06 - br * 0.14} rx={br * 0.7} ry={br * 0.2} fill="#4a9a6a" opacity=".7" />
       ))}
-      {/* people along the water */}
-      <Person x={-200} y={598} h={12} l={LOOKS.londonerCoat} pose="walk" />
-      <Person x={-60} y={598} h={12.5} l={LOOKS.kimonoTeal} />
-      <Person x={-52} y={598} h={12} l={LOOKS.yukata} pose="point" facing={-1} />
-      <Person x={292} y={598} h={11} l={LOOKS.visitorB} pose="hold" />
-      <Person x={318} y={598} h={12} l={LOOKS.londoner} facing={-1} />
-      <Person x={498} y={598} h={12.5} l={LOOKS.visitorC} pose="point" facing={-1} />
-      <Person x={690} y={598} h={12} l={LOOKS.sydney} pose="hold" />
-      <Person x={714} y={598} h={11.5} l={LOOKS.visitorA} facing={-1} />
-      <Person x={920} y={598} h={12} l={LOOKS.kimonoViolet} pose="walk" />
-      <Person x={1040} y={598} h={12} l={LOOKS.swissMan} pose="walk" />
+      <path d={`M${x - w * 0.9},${cy - h * 0.06} C${x - w * 0.4},${cy - h * 0.2} ${x + w * 0.4},${cy - h * 0.2} ${x + w * 0.9},${cy - h * 0.08}`} fill="none" stroke="#a8f0c0" strokeWidth="1" opacity=".5" />
     </g>
   );
 }
 
-/* landings at both ends of the lantern bridge: steps down to the cherry garden, and the Opera House forecourt */
-export function BridgeLandings() {
+function Cypress({ x, y, h }: { x: number; y: number; h: number }) {
   return (
     <g>
-      <path d="M590,636 L624,636 L616,692 L562,694 Z" fill="#a892bc" />
-      <path d="M616,692 L562,694 L562,698 L616,696 Z" fill="#46387c" />
-      {Array.from({ length: 8 }, (_, k) => (
-        <path key={k} d={`M${588 - k * 3.4},${642 + k * 6.6} L${623 - k * 1},${642 + k * 6.6}`} stroke="#6a5a8a" strokeWidth=".8" opacity=".55" />
-      ))}
-      {/* the Opera House forecourt, joining the promenade, the bridge and the garden shore */}
-      <path d="M988,612 L1010,603 L1232,602 C1250,618 1256,640 1244,662 C1160,668 1060,668 994,664 Z" fill="#8e7cbc" />
-      <path d="M994,664 C1060,668 1160,668 1244,662 L1242,672 C1160,678 1060,678 994,674 Z" fill="#46387c" />
-      <path d="M994,664 C1060,668 1160,668 1244,662" fill="none" stroke="#efe4ff" strokeWidth="1" opacity=".7" />
-      <path d="M1010,606 L1230,605 C1240,616 1244,628 1240,640 L1002,644 Z" fill="#c4b2ea" opacity=".35" />
-      {[1018, 1240].map((x) => (
-        <g key={x}>
-          <rect x={x - 0.6} y={598} width="1.2" height="12" fill="#3a2e4a" />
-          <circle cx={x} cy={597.5} r="1.8" fill="#fff0c4" />
-        </g>
-      ))}
+      <path d={`M${x},${y - h} C${x - h * 0.09},${y - h * 0.7} ${x - h * 0.11},${y - h * 0.25} ${x - h * 0.06},${y} L${x + h * 0.06},${y} C${x + h * 0.11},${y - h * 0.25} ${x + h * 0.09},${y - h * 0.7} ${x},${y - h} Z`} fill="#17352c" />
+      <path d={`M${x},${y - h} C${x - h * 0.09},${y - h * 0.7} ${x - h * 0.11},${y - h * 0.25} ${x - h * 0.06},${y}`} fill="none" stroke="#6ac898" strokeWidth=".9" opacity=".5" />
     </g>
   );
 }
 
-/* ================================ GARDENS BY THE BAY ================================ */
+export function Colosseum() {
+  const { x: cx, y: cy, a: A, b: B, h: H } = LM.colosseum;
+  const P = (rf: number, th: number, dy = 0) => [cx + A * rf * Math.cos(th), cy + B * rf * Math.sin(th) + dy] as const;
+  const fmt = (pt: readonly [number, number]) => `${pt[0].toFixed(1)},${pt[1].toFixed(1)}`;
+  const PI = Math.PI;
+  const r = rnd(1414);
+  // height of the outer wall around the front: whole on the left, broken and stepped down on the right
+  const BREAK0 = 0.22 * PI;
+  const BREAK1 = 0.42 * PI;
+  const jag = Array.from({ length: 41 }, () => r());
+  const hOuter = (th: number) => {
+    if (th >= BREAK1) return H;
+    if (th < BREAK0) return 0;
+    const f = (th - BREAK0) / (BREAK1 - BREAK0);
+    const step = H * 0.09;
+    const v = H * (0.48 + 0.52 * f);
+    const idx = Math.floor(f * 40);
+    return Math.round(v / step) * step + (jag[idx] - 0.5) * 3;
+  };
+  const sample = (t0: number, t1: number, n: number) => Array.from({ length: n + 1 }, (_, k) => t0 + ((t1 - t0) * k) / n);
+  // the front face of a ring wall between two angles, with a height function
+  const face = (rf: number, t0: number, t1: number, hf: (t: number) => number, n = 90) => {
+    const ts = sample(t0, t1, n);
+    const top = ts.map((t) => fmt(P(rf, t, H - hf(t))));
+    const bot = [...ts].reverse().map((t) => fmt(P(rf, t, H)));
+    return `M${top.join(' L')} L${bot.join(' L')} Z`;
+  };
+  const ring = (rf: number, dy: number) => {
+    const ts = sample(0, 2 * PI, 96);
+    return `M${ts.map((t) => fmt(P(rf, t, dy))).join(' L')} Z`;
+  };
+  const arcPath = (rf: number, t0: number, t1: number, dy: (t: number) => number, n = 60) => `M${sample(t0, t1, n).map((t) => fmt(P(rf, t, dy(t)))).join(' L')}`;
+  // tiers of the outer wall (fractions of the height): three arcades and the attic
+  const TIERS = [0, 0.27, 0.51, 0.74, 1];
+  const BAYS = 24; // bays across the front half
+  const arches: React.ReactNode[] = [];
+  const pilasters: string[] = [];
+  const windows: React.ReactNode[] = [];
+  const wallArches = (rf: number, tMin: number, hf: (t: number) => number, tiers: number[], hh: number, key: string, litEvery: number[]) => {
+    for (let b = 0; b < BAYS; b++) {
+      const th = PI * (b + 0.5) / BAYS;
+      if (th < tMin) continue;
+      const s = Math.sin(th);
+      const bw = A * rf * s * (PI / BAYS);
+      if (bw < 2.2) continue;
+      for (let lv = 0; lv < tiers.length - 1; lv++) {
+        const lvTop = tiers[lv + 1] * hh;
+        if (hf(th) < lvTop - 1) continue;
+        const yBase = P(rf, th, H - tiers[lv] * hh)[1];
+        const yTop = P(rf, th, H - lvTop)[1];
+        const [x] = P(rf, th);
+        const tierH = yBase - yTop;
+        if (lv === tiers.length - 2 && tiers.length === 5) {
+          // the attic: small square windows in every other bay
+          if (b % 2 === 0) windows.push(<rect key={`${key}w${b}`} x={x - bw * 0.14} y={yTop + tierH * 0.38} width={bw * 0.28} height={tierH * 0.22} fill="#4a2434" />);
+          continue;
+        }
+        const w = bw * 0.6;
+        const top = yTop + tierH * 0.2;
+        const bottom = yBase - (lv === 0 ? 0 : tierH * 0.1);
+        const rad = w / 2;
+        const lit = litEvery[lv] > 0 && b % litEvery[lv] === (lv + 1) % litEvery[lv];
+        const d = `M${(x - w / 2).toFixed(1)},${bottom.toFixed(1)} L${(x - w / 2).toFixed(1)},${(top + rad).toFixed(1)} A${rad.toFixed(2)},${(rad * 0.95).toFixed(2)} 0 0 1 ${(x + w / 2).toFixed(1)},${(top + rad).toFixed(1)} L${(x + w / 2).toFixed(1)},${bottom.toFixed(1)} Z`;
+        arches.push(<path key={`${key}${b}-${lv}`} d={d} fill={lit ? 'url(#lm-arch-lit)' : 'url(#lm-arch-dark)'} />);
+        // the reveal: the thickness of the wall, seen on the side turned towards us
+        const side = th > PI / 2 ? 1 : -1;
+        const rx = side > 0 ? x + w / 2 - w * 0.2 : x - w / 2;
+        arches.push(<path key={`${key}r${b}-${lv}`} d={`M${rx.toFixed(1)},${bottom.toFixed(1)} L${rx.toFixed(1)},${(top + rad * 0.8).toFixed(1)} L${(rx + w * 0.2).toFixed(1)},${(top + rad).toFixed(1)} L${(rx + w * 0.2).toFixed(1)},${bottom.toFixed(1)} Z`} fill={lit ? '#ffcf88' : '#a8705a'} opacity={lit ? 0.75 : 0.55} />);
+      }
+      // pilasters between the bays
+      const thE = PI * b / BAYS;
+      if (thE >= tMin && thE > 0.02) {
+        const top = Math.min(hf(thE), hf(thE + 0.001));
+        if (top > 4) {
+          const [px, pyB] = P(rf, thE, H);
+          const pyT = P(rf, thE, H - top)[1];
+          pilasters.push(`M${px.toFixed(1)},${pyB.toFixed(1)} L${px.toFixed(1)},${pyT.toFixed(1)}`);
+        }
+      }
+    }
+  };
+  const hInner = (th: number) => (th < BREAK1 + 0.05 ? H * 0.58 + (jag[Math.floor((th / PI) * 40)] - 0.5) * 2 : 0);
+  wallArches(0.86, 0.02, hInner, [0, 0.27, 0.51], H, 'i', [3, 4]);
+  const innerArches = arches.splice(0);
+  const innerPil = pilasters.splice(0);
+  wallArches(1, BREAK0, hOuter, TIERS, H, 'o', [2, 3, 4]);
+  // block joints and weathering on the outer wall
+  const joints = Array.from({ length: 220 }, (_, k) => {
+    const th = BREAK0 + r() * (PI - BREAK0);
+    const hgt = r() * hOuter(th);
+    const [x, y] = P(1, th, H - hgt);
+    const len = 2 + r() * 4 * Math.sin(th);
+    return <path key={k} d={`M${(x - len / 2).toFixed(1)},${y.toFixed(1)} l${len.toFixed(1)},0`} stroke={k % 5 ? '#8a5444' : '#ffe2b8'} strokeWidth=".45" opacity={k % 5 ? 0.35 : 0.3} />;
+  });
+  const cornice = (f: number, key: string) => {
+    const ts = sample(BREAK0, PI, 80).filter((t) => hOuter(t) >= f * H - 0.5);
+    if (ts.length < 2) return null;
+    return (
+      <g key={key}>
+        <path d={`M${ts.map((t) => fmt(P(1, t, H - f * H + 1.4))).join(' L')}`} fill="none" stroke="#6a3a3a" strokeWidth="1" opacity=".45" />
+        <path d={`M${ts.map((t) => fmt(P(1, t, H - f * H))).join(' L')}`} fill="none" stroke="#ffe0a8" strokeWidth="1.3" opacity=".85" />
+      </g>
+    );
+  };
+  // the cavea: tiers stepping down to the arena
+  const tiers = Array.from({ length: 11 }, (_, i) => {
+    const t = i / 10;
+    return { rf: 0.95 - 0.5 * t, dy: 5 + (H - 5) * Math.pow(t, 0.92) };
+  });
+  const front = (t: number) => H - hOuter(t);
+  return (
+    <g data-spot="colosseum" className="cw-spot">
+      <defs>
+        <clipPath id="lm-arena-clip">
+          <ellipse cx={cx} cy={cy + H} rx={A * 0.45} ry={B * 0.45} />
+        </clipPath>
+      </defs>
+      {/* the travertine piazza and the colosseum's shadow */}
+      <ellipse cx={cx} cy={cy + H + 6} rx={A * 1.24} ry={B * 1.3} fill="url(#lm-plaza)" />
+      {[1.08, 1.16].map((f) => (
+        <ellipse key={f} cx={cx} cy={cy + H + 6} rx={A * f} ry={B * f * 1.05} fill="none" stroke="#a88a7a" strokeWidth=".6" opacity=".45" />
+      ))}
+      <ellipse cx={cx + 10} cy={cy + H + 4} rx={A * 1.06} ry={B * 1.02} fill="#1a0e22" opacity=".35" />
+      {/* inside: seating bowl, passages and the arena */}
+      <path d={ring(0.985, 1)} fill="url(#lm-cavea)" />
+      <path d={`M${sample(PI, 2 * PI, 60).map((t) => fmt(P(1, t, 0))).join(' L')} L${sample(PI, 2 * PI, 60).reverse().map((t) => fmt(P(0.95, t, 8))).join(' L')} Z`} fill="#b87850" />
+      {sample(PI + 0.08, 2 * PI - 0.08, 22).map((t, k) => {
+        const [x, y] = P(0.975, t, 4.5);
+        return <rect key={k} x={x - 1.2} y={y - 1.8} width="2.4" height="3" fill="#5a2a34" opacity=".8" />;
+      })}
+      {tiers.map(({ rf, dy }, i) => (
+        <g key={i}>
+          <path d={ring(rf, dy + 1.6)} fill="none" stroke="#6a3440" strokeWidth="1.3" opacity=".35" />
+          <path d={ring(rf, dy)} fill="none" stroke={i % 2 ? '#f0c690' : '#ffdcae'} strokeWidth=".8" opacity=".6" />
+        </g>
+      ))}
+      {Array.from({ length: 28 }, (_, k) => {
+        const t = (k / 28) * 2 * PI;
+        const [x1, y1] = P(tiers[1].rf, t, tiers[1].dy);
+        const [x2, y2] = P(tiers[9].rf, t, tiers[9].dy);
+        return <path key={k} d={`M${x1.toFixed(1)},${y1.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)}`} stroke="#5a2a34" strokeWidth=".9" opacity=".35" />;
+      })}
+      <ellipse cx={cx} cy={cy + H} rx={A * 0.45} ry={B * 0.45} fill="#3a1e2c" />
+      <g clipPath="url(#lm-arena-clip)">
+        <rect x={cx - A * 0.45} y={cy + H - B} width={A * 0.36} height={B * 2} fill="#b07a4a" />
+        {Array.from({ length: 9 }, (_, k) => (
+          <path key={k} d={`M${cx - A * 0.45},${cy + H - B * 0.45 + k * 3.4} l${A * 0.36},0`} stroke="#7a4a2a" strokeWidth=".5" />
+        ))}
+        {[0.38, 0.3, 0.22, 0.14].map((f) => (
+          <ellipse key={f} cx={cx + A * 0.02} cy={cy + H} rx={A * f} ry={B * f} fill="none" stroke="#e0b07a" strokeWidth="1.1" />
+        ))}
+        {[-0.18, -0.06, 0.06, 0.18].map((f) => (
+          <path key={f} d={`M${cx - A * 0.08},${cy + H + B * f} L${cx + A * 0.45},${cy + H + B * f}`} stroke="#d8a670" strokeWidth=".9" />
+        ))}
+        {Array.from({ length: 10 }, (_, k) => (
+          <path key={k} d={`M${cx - A * 0.06 + k * 10},${cy + H - B * 0.45} l0,${B * 0.9}`} stroke="#c8955e" strokeWidth=".6" opacity=".7" />
+        ))}
+      </g>
+      <ellipse cx={cx} cy={cy + H} rx={A * 0.45} ry={B * 0.45} fill="none" stroke="#f0c890" strokeWidth="1.2" />
+      {/* the inner ring, exposed where the outer wall has fallen */}
+      <path d={face(0.86, 0.02, BREAK1 + 0.05, hInner, 50)} fill="url(#lm-colo-inner)" />
+      {innerArches}
+      <path d={innerPil.join(' ')} stroke="#f2cf98" strokeWidth=".7" opacity=".6" />
+      <path d={arcPath(0.86, 0.02, BREAK1 + 0.05, (t) => H - hInner(t), 40)} fill="none" stroke="#ffe0b0" strokeWidth="1.1" opacity=".8" />
+      {/* stubs of fallen piers along the old line of the outer wall */}
+      {sample(0.04, BREAK0 - 0.04, 6).map((t, k) => {
+        const [x, y] = P(1, t, H);
+        const hh = 4 + (k % 3) * 3;
+        return <path key={k} d={`M${x - 2.4},${y} L${x - 2},${y - hh} L${x + 0.6},${y - hh - 1.4} L${x + 2.4},${y - hh + 1} L${x + 2.4},${y} Z`} fill="#c99064" />;
+      })}
+      {/* the great outer wall: three arcades and the attic, whole on the left, broken on the right */}
+      <path d={face(1, BREAK0, PI, hOuter, 120)} fill="url(#lm-colo-wall)" />
+      <path d={face(1, BREAK0, PI, hOuter, 120)} fill="url(#lm-colo-shade)" opacity=".55" />
+      <g>{joints}</g>
+      {arches}
+      {windows}
+      <path d={pilasters.join(' ')} stroke="#ffe2b0" strokeWidth=".8" opacity=".65" />
+      {TIERS.slice(1, 4).map((f, i) => cornice(f, `c${i}`))}
+      <path d={arcPath(1, BREAK0, PI, front, 120)} fill="none" stroke="#fff0cc" strokeWidth="1.3" />
+      <path d={arcPath(1, PI, 2 * PI, () => 0, 60)} fill="none" stroke="#f6d4a0" strokeWidth="1.1" opacity=".85" />
+      {/* the broken end of the outer wall */}
+      {(() => {
+        const [x, yb] = P(1, BREAK0, H);
+        const yt = P(1, BREAK0, H - hOuter(BREAK0 + 0.001))[1];
+        return <path d={`M${x},${yb} L${x - 1.5},${yt + 8} L${x + 1},${yt + 4} L${x - 0.5},${yt}`} fill="none" stroke="#6a3a3a" strokeWidth="1.4" opacity=".6" />;
+      })()}
+      {/* visitors in the piazza */}
+      <Person x={cx - A * 0.86} y={cy + H + B * 1.02} h={26} l={LOOKS.visitorA} pose="point" />
+      <Person x={cx - A * 0.8} y={cy + H + B * 1.06} h={24} l={LOOKS.visitorB} facing={-1} />
+      <Person x={cx + A * 0.38} y={cy + H + B * 1.18} h={27} l={LOOKS.sydney} pose="hold" facing={-1} />
+      <Person x={cx + A * 0.48} y={cy + H + B * 1.14} h={25} l={LOOKS.visitorC} pose="wave" />
+      <Person x={cx - A * 0.1} y={cy + H + B * 1.22} h={26} l={LOOKS.londonerCoat} pose="walk" />
+    </g>
+  );
+}
+
+/* the right bank: lawns, Roman pines and cypresses, a stone path from the main path to the piazza */
+export function ColosseumBank() {
+  return (
+    <g>
+      <path d="M1100,760 C1150,730 1220,712 1320,702 C1420,696 1560,692 1720,690 C1800,689 1860,688 1900,688 L1900,960 L1080,960 L992,888 C1040,862 1080,820 1100,760 Z" fill="url(#lm-bank-r)" />
+      <path d="M1100,760 C1150,730 1220,712 1320,702 C1420,696 1560,692 1720,690 C1800,689 1860,688 1900,688" fill="none" stroke="#bff8d6" strokeWidth="2" opacity=".5" />
+      <path d="M1100,760 C1080,820 1040,862 992,888" fill="none" stroke="#a8f0d0" strokeWidth="1.6" opacity=".4" />
+      {['M1130,800 C1220,780 1300,776 1360,780', 'M1600,760 C1700,750 1800,752 1900,748', 'M1640,930 C1740,912 1820,914 1900,920', 'M1120,920 C1180,904 1230,906 1270,916'].map((d, i) => (
+        <path key={i} d={d} fill="none" stroke="#8af0b8" strokeWidth="1.2" opacity=".22" />
+      ))}
+      {/* the stone path */}
+      <path d="M996,892 C1060,876 1140,880 1220,894 C1260,900 1290,902 1310,900" fill="none" stroke="#5a4a5a" strokeWidth="13" strokeLinecap="round" opacity=".45" />
+      <path d="M996,892 C1060,876 1140,880 1220,894 C1260,900 1290,902 1310,900" fill="none" stroke="#ead8b8" strokeWidth="10" strokeLinecap="round" />
+      <path d="M996,892 C1060,876 1140,880 1220,894 C1260,900 1290,902 1310,900" fill="none" stroke="#b89a88" strokeWidth="10" strokeDasharray="1 7" opacity=".6" />
+      <path d="M1540,904 C1640,912 1760,904 1900,896" fill="none" stroke="#5a4a5a" strokeWidth="12" strokeLinecap="round" opacity=".45" />
+      <path d="M1540,904 C1640,912 1760,904 1900,896" fill="none" stroke="#ead8b8" strokeWidth="9" strokeLinecap="round" />
+      {LM.coloLamps.map(([x, y]) => (
+        <g key={x}>
+          <rect x={x - 0.8} y={y - 18} width="1.6" height="18" fill="#2a2038" />
+          <path d={`M${x - 2.6},${y - 18} L${x + 2.6},${y - 18} L${x + 1.6},${y - 22} L${x - 1.6},${y - 22} Z`} fill="#fff0c4" />
+        </g>
+      ))}
+      <Cypress x={1240} y={760} h={64} />
+      <Cypress x={1256} y={764} h={48} />
+      <Cypress x={1640} y={742} h={70} />
+      <Cypress x={1660} y={748} h={54} />
+      <StonePine x={1700} y={820} h={120} />
+      <StonePine x={1170} y={834} h={84} />
+      {[
+        [1612, 872, 16, '#ff7ab0'],
+        [1830, 860, 18, '#ff9ad0'],
+        [1150, 930, 18, '#ffd25a'],
+        [1760, 940, 20, '#ff7ab0'],
+        [1880, 790, 14, '#ffffff'],
+      ].map(([x, y, sz, c], i) => {
+        const rr = rnd(820 + i * 37);
+        return (
+          <g key={i}>
+            <path d={`M${(x as number) - (sz as number)},${y} C${(x as number) - (sz as number)},${(y as number) - (sz as number)} ${(x as number) + (sz as number)},${(y as number) - (sz as number) * 1.1} ${(x as number) + (sz as number)},${y} Z`} fill="#1f5a44" />
+            {Array.from({ length: Math.round((sz as number) * 1.2) }, (_, k) => {
+              const a = rr() * Math.PI;
+              const d = Math.sqrt(rr()) * (sz as number) * 0.85;
+              return <circle key={k} cx={(x as number) + Math.cos(a) * d} cy={(y as number) - Math.sin(a) * d * 0.8 - 1} r={1.2 + rr() * 1.3} fill={k % 5 === 4 ? '#ffffff' : (c as string)} />;
+            })}
+          </g>
+        );
+      })}
+      {Array.from({ length: 40 }, (_, k) => {
+        const rr = rnd(9300 + k * 211);
+        rr();
+        const x = 1110 + rr() * 790;
+        const y = 760 + rr() * 190;
+        const inColo = Math.pow((x - 1420) / 190, 2) + Math.pow((y - 830) / 100, 2) < 1;
+        if (inColo || x < 1100 + Math.max(0, 900 - y) * 0.0) return null;
+        return <circle key={k} cx={x} cy={y} r={0.9 + rr() * 1.2} fill={['#ff9ad0', '#ffffff', '#ffd25a', '#c8a8ff'][k % 4]} opacity={0.6 + rr() * 0.4} />;
+      })}
+    </g>
+  );
+}
+
+/* ================================ SUPERTREE ================================ */
 function Supertree({ x, base, H, R, i }: { x: number; base: number; H: number; R: number; i: number }) {
   const top = base - H;
   const collar = top + R * 1.05; // where the trunk opens into the canopy
@@ -679,132 +946,14 @@ function Supertree({ x, base, H, R, i }: { x: number; base: number; H: number; R
   );
 }
 
-const BUSHES: [number, number, number, string][] = [
-  [1180, 726, 16, '#ff7ab0'],
-  [1246, 720, 13, '#ffd25a'],
-  [1322, 716, 14, '#b48cff'],
-  [1392, 722, 13, '#ffffff'],
-  [1452, 714, 15, '#ff7ab0'],
-  [1520, 712, 13, '#b48cff'],
-  [1590, 710, 15, '#ffd25a'],
-  [1676, 708, 16, '#ff7ab0'],
-  [1760, 706, 14, '#ffffff'],
-  [1840, 706, 16, '#b48cff'],
-  [1210, 812, 18, '#ffd25a'],
-  [1296, 846, 20, '#ff7ab0'],
-  [1510, 860, 22, '#b48cff'],
-  [1640, 870, 18, '#ffffff'],
-  [1780, 860, 22, '#ff7ab0'],
-  [1412, 900, 22, '#ffd25a'],
-  [1870, 820, 18, '#ffd25a'],
-  [1180, 900, 24, '#b48cff'],
-  [1340, 930, 26, '#ffffff'],
-  [1720, 930, 26, '#ffd25a'],
-  [1560, 760, 16, '#ff7ab0'],
-  [1250, 760, 14, '#b48cff'],
-];
-
-export function GardensByTheBay() {
-  const P = LM.skyway;
-  const deck = `M${P[0][0]},${P[0][1]} Q${P[1][0]},${P[1][1]} ${P[2][0]},${P[2][1]} Q${P[3][0]},${P[3][1]} ${P[4][0]},${P[4][1]}`;
-  const rail = `M${P[0][0]},${P[0][1] - 5} Q${P[1][0]},${P[1][1] - 5} ${P[2][0]},${P[2][1] - 5} Q${P[3][0]},${P[3][1] - 5} ${P[4][0]},${P[4][1] - 5}`;
-  return (
-    <g>
-      {/* the garden: a raised terrace behind a curved lawn */}
-      <path d="M1150,716 C1220,694 1300,680 1400,674 C1520,668 1700,664 1900,660 L1900,960 L1080,960 L992,888 C1050,858 1100,826 1124,786 C1136,756 1140,736 1150,716 Z" fill="url(#lm-garden)" />
-      <path d="M1150,716 C1220,694 1300,680 1400,674 C1520,668 1700,664 1900,660" fill="none" stroke="#bff8e6" strokeWidth="2" opacity=".55" />
-      <path d="M1150,716 C1140,736 1136,756 1124,786 C1100,826 1050,858 992,888" fill="none" stroke="#a8f0e0" strokeWidth="1.6" opacity=".45" />
-      <path d="M1160,742 C1300,728 1460,724 1620,722 C1740,721 1840,722 1900,722" fill="none" stroke="#3c3668" strokeWidth="7" />
-      <path d="M1160,739 C1300,725 1460,721 1620,719 C1740,718 1840,719 1900,719" fill="none" stroke="#b8b0e0" strokeWidth="1.3" opacity=".8" />
-      {Array.from({ length: 4 }, (_, k) => (
-        <rect key={k} x={1478 - k * 2} y={738 + k * 5} width={22 + k * 4} height="2.6" rx=".8" fill="#e2d6f0" opacity=".8" />
-      ))}
-      {/* lawns and curving paths */}
-      {[
-        'M1150,790 C1240,770 1330,768 1400,778',
-        'M1160,880 C1260,850 1360,860 1460,890',
-        'M1600,780 C1700,770 1800,774 1900,770',
-      ].map((d, i) => (
-        <path key={i} d={d} fill="none" stroke="#5fd0a8" strokeWidth="1.2" opacity=".3" />
-      ))}
-      <path d="M1140,812 C1240,782 1360,776 1450,802 C1540,828 1620,836 1720,816 C1800,800 1860,804 1900,808" fill="none" stroke="#6a5a7a" strokeWidth="13" strokeLinecap="round" opacity=".5" />
-      <path d="M1140,812 C1240,782 1360,776 1450,802 C1540,828 1620,836 1720,816 C1800,800 1860,804 1900,808" fill="none" stroke="#efdcb6" strokeWidth="10" strokeLinecap="round" />
-      <path d="M1146,808 C1100,832 1050,862 1000,894" fill="none" stroke="#6a5a7a" strokeWidth="11" strokeLinecap="round" opacity=".5" />
-      <path d="M1146,808 C1100,832 1050,862 1000,894" fill="none" stroke="#efdcb6" strokeWidth="8.5" strokeLinecap="round" />
-      <path d="M1486,812 C1500,780 1490,760 1484,744" fill="none" stroke="#efdcb6" strokeWidth="7" strokeLinecap="round" />
-      <path d="M1600,830 C1640,870 1660,910 1650,960" fill="none" stroke="#efdcb6" strokeWidth="9" strokeLinecap="round" />
-      {[1200, 1290, 1380, 1560, 1660, 1780, 1870].map((x, k) => {
-        const y = [796, 782, 786, 826, 828, 806, 806][k];
-        return (
-          <g key={x}>
-            <rect x={x - 0.8} y={y - 14} width="1.6" height="14" fill="#3a3456" />
-            <circle cx={x} cy={y - 15} r="2" fill="#fff2c8" />
-          </g>
-        );
-      })}
-      {/* the Supertrees, back to front */}
-      {LM.supertrees.map(([x, base, H, R], i) => (
-        <Supertree key={i} x={x} base={base} H={H} R={R} i={i} />
-      ))}
-      {/* the OCBC Skyway */}
-      {P.filter((_, k) => k % 2 === 1).map(([x, y], k) => (
-        <path key={k} d={`M${x},${y + 2} L${x - 24},${y - 26} M${x},${y + 2} L${x + 24},${y - 26}`} stroke="#bcd8ff" strokeWidth=".5" opacity=".45" />
-      ))}
-      <path d={deck} fill="none" stroke="#221c4e" strokeWidth="4.4" />
-      <path d={deck} fill="none" stroke="#ffd890" strokeWidth="1.2" transform="translate(0 -1.6)" />
-      <path d={rail} fill="none" stroke="#e8f8ff" strokeWidth=".8" opacity=".9" />
-      {Array.from({ length: 30 }, (_, k) => {
-        const [x, y] = skywayAt(k / 29);
-        return <line key={k} x1={x} y1={y - 1.6} x2={x} y2={y - 5} stroke="#e8f8ff" strokeWidth=".45" opacity=".7" />;
-      })}
-      {[0.2, 0.46, 0.78].map((t, k) => {
-        const [x, y] = skywayAt(t);
-        return <Person key={t} x={x} y={y - 1.8} h={11 - (k % 2)} l={[LOOKS.visitorA, LOOKS.visitorB, LOOKS.sydney, LOOKS.visitorC, LOOKS.londonerCoat][k]} pose={k === 2 ? 'point' : 'walk'} facing={k % 2 ? -1 : 1} phase={k % 2} />;
-      })}
-      {/* flowering beds */}
-      {BUSHES.map(([x, y, s, c], i) => {
-        const r = rnd(4000 + i * 977);
-        return (
-          <g key={i}>
-            <path d={`M${x - s},${y} C${x - s},${y - s * 0.9} ${x - s * 0.3},${y - s * 1.05} ${x},${y - s * 0.9} C${x + s * 0.4},${y - s * 1.1} ${x + s},${y - s * 0.8} ${x + s},${y} Z`} fill="#1f6a50" />
-            <path d={`M${x - s},${y} C${x - s},${y - s * 0.9} ${x - s * 0.3},${y - s * 1.05} ${x},${y - s * 0.9}`} fill="none" stroke="#6ae0a8" strokeWidth=".9" opacity=".5" />
-            {Array.from({ length: Math.round(s * 1.1) }, (_, k) => {
-              const a = r() * Math.PI;
-              const rr = Math.sqrt(r()) * s * 0.85;
-              return <circle key={k} cx={x + Math.cos(a) * rr} cy={y - Math.sin(a) * rr * 0.9 - 1} r={0.9 + r() * 1.3} fill={k % 4 === 3 ? '#ffffff' : c} opacity={0.75 + r() * 0.25} />;
-            })}
-          </g>
-        );
-      })}
-      {/* little lights and flowers in the lawn */}
-      {Array.from({ length: 70 }, (_, k) => {
-        const r = rnd(7000 + k * 389);
-        r();
-        const x = 1150 + r() * 760;
-        const y = 750 + r() * 200;
-        if (x < 1150 + (y - 716) * 0.02) return null;
-        const c = ['#ff9ad0', '#ffffff', '#ffd25a', '#c8a8ff', '#7af0d8'][k % 5];
-        return <circle key={k} cx={x} cy={y} r={0.9 + r() * 1.4} fill={c} opacity={0.6 + r() * 0.4} />;
-      })}
-      {/* visitors */}
-      <Person x={1352} y={786} h={38} l={LOOKS.visitorA} pose="point" />
-      <Person x={1372} y={788} h={34} l={LOOKS.visitorB} facing={-1} />
-      <Person x={1560} y={834} h={40} l={LOOKS.visitorC} pose="walk" facing={-1} />
-      <Person x={1578} y={836} h={26} l={LOOKS.swissChild} pose="wave" facing={-1} />
-      <Person x={1740} y={818} h={38} l={LOOKS.sydney} pose="walk" />
-      <Person x={1250} y={790} h={34} l={LOOKS.londonerCoat} pose="hold" facing={-1} />
-    </g>
-  );
-}
-
 /* ================================ HANAMI ================================ */
 export function HanamiGarden() {
   const r = rnd(77);
   const flowers = Array.from({ length: 46 }, (_, i) => {
-    const x = -280 + r() * 900;
+    const x = -280 + r() * 840;
     const y = 784 + r() * 150 + Math.max(0, (x - 460) * 0.12);
     return { x, y, s: 1.2 + r() * 1.4, c: ['#ffd0e4', '#ffffff', '#ff8ac0', '#ffe27a', '#c8a8ff'][i % 5] };
-  }).filter((f) => !(f.x > 120 && f.x < 480 && f.y < 830) && Math.abs(f.y - (866 + (f.x > 200 ? 8 : -6))) > 14 && !(f.x > 570 && f.x < 620));
+  }).filter((f) => !(f.x > 120 && f.x < 480 && f.y < 830) && Math.abs(f.y - (866 + (f.x > 200 ? 8 : -6))) > 14 && f.x < Math.min(470 + (f.y - 760) * 0.6, 748 - (f.y - 772) * 1.213 - 10));
   return (
     <g data-spot="tea" className="cw-spot cw-tea">
       {/* grass contours */}
@@ -818,16 +967,14 @@ export function HanamiGarden() {
         <path key={i} d={d} fill="none" stroke="#9ef0b8" strokeWidth="1.4" opacity=".22" />
       ))}
       {/* the garden path: from the far side of the tree, past the picnic, to the main path and up to the bridge steps */}
-      <path d="M-300,880 C-140,862 40,852 200,864 C330,874 470,884 560,874 C600,870 630,870 650,874" fill="none" stroke="#5a4a6a" strokeWidth="15" strokeLinecap="round" opacity=".45" />
-      <path d="M-300,880 C-140,862 40,852 200,864 C330,874 470,884 560,874 C600,870 630,870 650,874" fill="none" stroke="#efdcb6" strokeWidth="12" strokeLinecap="round" />
-      <path d="M586,692 C596,740 588,800 604,870" fill="none" stroke="#5a4a6a" strokeWidth="10" strokeLinecap="round" opacity=".45" />
-      <path d="M586,692 C596,740 588,800 604,870" fill="none" stroke="#efdcb6" strokeWidth="7.5" strokeLinecap="round" />
+      <path d="M-300,880 C-140,862 40,852 200,864 C330,874 430,886 490,900 C524,908 546,926 560,960" fill="none" stroke="#5a4a6a" strokeWidth="15" strokeLinecap="round" opacity=".45" />
+      <path d="M-300,880 C-140,862 40,852 200,864 C330,874 430,886 490,900 C524,908 546,926 560,960" fill="none" stroke="#efdcb6" strokeWidth="12" strokeLinecap="round" />
       {/* azalea bushes */}
       {[
         [-250, 742, 26, '#ff5fa2'],
         [470, 770, 20, '#ff8ac0'],
         [-120, 740, 16, '#ff9ad0'],
-        [610, 806, 16, '#ff6fae'],
+        [-40, 916, 16, '#ff6fae'],
       ].map(([x, y, s, c], i) => {
         const rr = rnd(310 + i * 41);
         return (
@@ -887,8 +1034,8 @@ export function HanamiGarden() {
       <Sitter x={376} y={788} h={54} l={LOOKS.yukata} facing={-1} hold="cup" />
       <Sitter x={306} y={818} h={50} l={LOOKS.kimonoWhite} hold="dango" />
       <Person x={-180} y={742} h={70} l={LOOKS.kimonoViolet} parasol="#e53935" />
-      <Person x={520} y={808} h={70} l={LOOKS.kimonoOrange} pose="point" facing={-1} />
-      <Person x={548} y={814} h={44} l={LOOKS.kimonoBlue} pose="wave" />
+      <Person x={480} y={826} h={70} l={LOOKS.kimonoOrange} pose="point" facing={-1} />
+      <Person x={506} y={834} h={44} l={LOOKS.kimonoBlue} pose="wave" />
       {/* wildflowers */}
       {flowers.map((f, i) => (
         <g key={i}>

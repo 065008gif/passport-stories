@@ -70,6 +70,8 @@ const PATH = (phone: boolean, visW: number, visH: number): Shot[] => {
 const CLOSE_AT = 0.55;
 /** Test: aurora curtains over the mountains, merging into the night sky. Set false to remove. */
 const AURORA = true;
+/** The mountain now stands on the left (peak moved from x 1602 to 400); the aurora moves with it, unchanged. */
+const AURORA_SHIFT = -1202;
 
 function cameraAt(P: number, path: Shot[]) {
   if (P <= path[0].p) return path[0];
@@ -97,18 +99,20 @@ const BRIDGE_LAMPS = [680, 740, 800, 860, 920].map((x) => [x, 524 + (1 - Math.po
 const LIGHTS: { x: number; y: number; d: number; r: number; c: 0 | 1; ry: number; rl: number; tint?: 'v' | 't' }[] = [
   ...BRIDGE_LAMPS.map(([x, y]) => ({ x, y, d: 0.42, r: 0.78, c: 0 as const, ry: 652, rl: 80 })),
   { x: 801, y: 492, d: 0.42, r: 0.75, c: 1, ry: 660, rl: 70 },
-  // chalet windows in the Swiss village
-  ...LM.chalets.flatMap(([x, y, w]) => [-0.25, 0.25].map((f) => ({ x: x + f * w, y: y - w * 0.62 * 0.86 + 3, d: 0.25, r: 0.2, c: 1 as const, ry: 0, rl: 0 }))),
-  // lamps along the promenade, reflected in the lake
-  ...LM.lamps.map((x) => ({ x, y: 587, d: 0.25, r: 0.26, c: 1 as const, ry: 616, rl: 26 })),
+  // street lamps on the city waterfront, reflected in the lake
+  ...LM.lamps.map((x) => ({ x, y: 579, d: 0.25, r: 0.26, c: 1 as const, ry: 616, rl: 30 })),
   // the Eiffel Tower (gold), the London Eye (lavender), the Opera House (pearl sails, warm base)
-  { x: LM.eiffel.x, y: 480, d: 0.25, r: 0.85, c: 1, ry: 618, rl: 60 },
-  { x: LM.eye.x, y: LM.eye.y, d: 0.25, r: 0.95, c: 1, ry: 618, rl: 80, tint: 'v' },
-  { x: LM.opera.x, y: 608, d: 0.42, r: 0.7, c: 1, ry: 676, rl: 0, tint: 'v' },
-  { x: LM.opera.x - 26, y: 646, d: 0.42, r: 0.45, c: 1, ry: 676, rl: 56 },
-  { x: LM.opera.x + 34, y: 644, d: 0.42, r: 0.4, c: 1, ry: 676, rl: 46 },
+  { x: LM.eiffel.x, y: 490, d: 0.25, r: 0.8, c: 1, ry: 618, rl: 60 },
+  { x: LM.eye.x, y: LM.eye.y, d: 0.25, r: 0.95, c: 1, ry: 618, rl: 70, tint: 'v' },
+  { x: LM.opera.x, y: 610, d: 0.42, r: 0.85, c: 1, ry: 0, rl: 0, tint: 'v' },
+  { x: LM.opera.x - 70, y: 680, d: 0.42, r: 0.5, c: 1, ry: 708, rl: 60 },
+  { x: LM.opera.x + 10, y: 678, d: 0.42, r: 0.5, c: 1, ry: 708, rl: 56 },
+  { x: LM.opera.x + 90, y: 676, d: 0.42, r: 0.45, c: 1, ry: 706, rl: 50 },
   // the Supertree canopies
-  ...LM.supertrees.map(([x, base, H, R]) => ({ x, y: base - H, d: 0.68, r: R / 46, c: 1 as const, ry: 0, rl: 0, tint: 't' as const })),
+  ...LM.supertrees.map(([x, base, H, R]) => ({ x, y: base - H, d: 0.25, r: R / 46, c: 1 as const, ry: 618, rl: 40, tint: 't' as const })),
+  // the Colosseum's lit arcades and the lamps on its path
+  ...([1330, 1400, 1470] as const).map((x) => ({ x, y: 790, d: 0.68, r: 0.7, c: 1 as const, ry: 0, rl: 0 })),
+  ...LM.coloLamps.map(([x, y]) => ({ x, y: y - 20, d: 0.68, r: 0.35, c: 1 as const, ry: 0, rl: 0 })),
   { x: 1142, y: 744, d: 0.68, r: 0.6, c: 1, ry: 770, rl: 34 },
   ...([
     [712, 798, 0.7],
@@ -130,17 +134,16 @@ const POOLS: [number, number, number, number, number][] = [
   [800, 840, 1, 190, 100],
   [1100, 772, 0.68, 100, 34],
   [800, 604, 0.42, 200, 44],
-  [1556, 574, 0.25, 80, 12],
-  [1104, 642, 0.42, 120, 16],
-  [420, 598, 0.25, 260, 10],
-  [1450, 806, 0.68, 220, 40],
-  [578, 604, 0.25, 70, 10],
+  [LM.opera.x, 690, 0.42, 170, 16],
+  [1600, 598, 0.25, 360, 10],
+  [LM.colosseum.x, 880, 0.68, 260, 40],
+  [1150, 894, 0.68, 150, 22],
 ];
 
 /* where the water shows, in world units (between the banks, around the path) */
 const WATER: [number, number][] = [
-  [-300, 618], [986, 618], [992, 676], [1256, 676], [1266, 618], [1900, 618], [1900, 660], [1700, 664], [1520, 668], [1400, 674], [1300, 680], [1220, 694], [1150, 716], [1126, 782], [1090, 826], [1040, 862], [992, 888], [900, 820], [852, 772], [748, 772], [700, 820], [648, 858],
-  [640, 720], [560, 676], [420, 660], [200, 642], [-60, 652], [-300, 658],
+  [-300, 618], [1022, 618], [1030, 706], [1334, 698], [1342, 618], [1900, 618], [1900, 688], [1720, 690], [1560, 692], [1420, 696], [1340, 702], [1220, 712], [1150, 730], [1100, 760], [1080, 820], [1040, 862], [992, 888], [900, 820], [852, 772], [748, 772], [700, 820], [648, 858],
+  [600, 894], [560, 930], [548, 872], [534, 822], [500, 762], [450, 700], [360, 664], [200, 646], [-60, 652], [-300, 658],
 ];
 
 export default function CultureHero({ onPick }: { onPick?: (slug: string) => void }) {
@@ -521,7 +524,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           { x0: 1380, x1: 1980, y: 410, h: 300, ph: 2.1, a: 1 },
           { x0: 1330, x1: 1820, y: 490, h: 230, ph: 4.2, a: 0.8 },
           { x0: 1500, x1: 2000, y: 360, h: 220, ph: 5.3, a: 0.7 },
-        ];
+        ].map((b) => ({ ...b, x0: b.x0 + AURORA_SHIFT, x1: b.x1 + AURORA_SHIFT }));
         for (const b of bands) {
           const yb = sy(b.y, 0.05);
           const yt = sy(b.y - b.h, 0.05);
@@ -873,13 +876,20 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           const pulse = 0.5 + 0.5 * Math.sin(T * 0.7 - k * 0.45);
           ctx.globalAlpha = (hot ? 0.55 : 0.22) + pulse * 0.25;
           ctx.drawImage(starDot, px - w * 1.6, py - w * 1.6, w * 3.2, w * 3.2);
+          // a glass pod: pale shell, a band of windows, a highlight on the curved glass
           ctx.globalAlpha = 0.95;
           ctx.fillStyle = tones[k % 4];
           ctx.beginPath();
           ctx.ellipse(px, py, w / 2, h / 2, 0, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = 'rgba(120,96,200,0.55)';
-          ctx.fillRect(px - w * 0.3, py - h * 0.05, w * 0.6, Math.max(0.6, h * 0.16));
+          ctx.fillStyle = 'rgba(96,110,200,0.6)';
+          ctx.beginPath();
+          ctx.ellipse(px, py + h * 0.04, w * 0.4, h * 0.22, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.9)';
+          ctx.beginPath();
+          ctx.ellipse(px - w * 0.14, py - h * 0.24, w * 0.16, h * 0.08, 0, 0, Math.PI * 2);
+          ctx.fill();
         }
         // a slow wave of light around the rim
         for (let k = 0; k < 48; k++) {
@@ -918,10 +928,19 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       }
       // Opera House: moonlit pearl on the sails, brighter on hover
       {
-        const ox2 = sx(LM.opera.x + 10, 0.42);
+        const ox2 = sx(LM.opera.x, 0.42);
         const oy2 = sy(606, 0.42);
         ctx.globalAlpha = (spotHot('opera') ? 0.5 : 0.16) + Math.sin(T * 0.6) * 0.04;
         ctx.drawImage(haloViolet, ox2 - 110 * sc, oy2 - 50 * sc, 220 * sc, 100 * sc);
+      }
+      // Colosseum: warm light breathing slowly through the arcades, brighter on hover
+      {
+        const C = LM.colosseum;
+        const hot = spotHot('colosseum');
+        const br = 0.5 + 0.5 * Math.sin(T * 0.45);
+        ctx.globalAlpha = (hot ? 0.55 : 0.18) + br * 0.1;
+        ctx.drawImage(halo, sx(C.x - C.a * 0.55, 0.68) - C.a * 0.7 * sc, sy(C.y + C.h * 0.9, 0.68) - C.h * 0.5 * sc, C.a * 1.4 * sc, C.h * sc);
+        ctx.drawImage(halo, sx(C.x, 0.68) - C.a * 0.6 * sc, sy(C.y + C.b + C.h * 0.6, 0.68) - C.h * 0.5 * sc, C.a * 1.2 * sc, C.h * sc);
       }
       // Supertrees: canopies drift slowly through turquoise, violet, pink and gold; lights twinkle on the rims
       {
@@ -937,10 +956,10 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           ctx.globalAlpha = hotT ? 0.75 : 0.42;
           ctx.fillStyle = `rgb(${rgb})`;
           ctx.beginPath();
-          ctx.ellipse(sx(x, 0.68), sy(top + R * 0.08, 0.68), R * 0.95 * sc, R * 0.2 * sc, 0, 0, Math.PI * 2);
+          ctx.ellipse(sx(x, 0.25), sy(top + R * 0.08, 0.25), R * 0.95 * sc, R * 0.2 * sc, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.globalAlpha = hotT ? 0.5 : 0.25;
-          ctx.drawImage(haloTeal, sx(x, 0.68) - R * 1.6 * sc, sy(top + R * 0.2, 0.68) - R * 0.8 * sc, R * 3.2 * sc, R * 1.6 * sc);
+          ctx.drawImage(haloTeal, sx(x, 0.25) - R * 1.6 * sc, sy(top + R * 0.2, 0.25) - R * 0.8 * sc, R * 3.2 * sc, R * 1.6 * sc);
           for (let k = 0; k < 16; k++) {
             const a = (k / 16) * Math.PI * 2;
             const tw = Math.pow(Math.max(0, Math.sin(T * 1.6 + k * 1.7 + i * 3)), 4);
@@ -948,7 +967,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
             ctx.globalAlpha = tw;
             ctx.fillStyle = k % 3 ? '#ffe4a0' : '#ffffff';
             ctx.beginPath();
-            ctx.arc(sx(x + Math.cos(a) * R, 0.68), sy(top + Math.sin(a) * R * 0.16, 0.68), 1.5 * Math.sqrt(sc), 0, Math.PI * 2);
+            ctx.arc(sx(x + Math.cos(a) * R, 0.25), sy(top + Math.sin(a) * R * 0.16, 0.25), 1.5 * Math.sqrt(sc), 0, Math.PI * 2);
             ctx.fill();
           }
           if (!reduce) {
@@ -957,7 +976,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
             ctx.globalAlpha = 0.55;
             ctx.fillStyle = '#9af6ff';
             ctx.beginPath();
-            ctx.ellipse(sx(x, 0.68), sy(yy, 0.68), 7 * sc, 1.8 * sc, 0, 0, Math.PI * 2);
+            ctx.ellipse(sx(x, 0.25), sy(yy, 0.25), 7 * sc, 1.8 * sc, 0, 0, Math.PI * 2);
             ctx.fill();
           }
         });
@@ -966,57 +985,10 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           const [x, y] = skywayAt(k / 17);
           const tw = 0.6 + 0.4 * Math.sin(T * 2 + k * 1.3);
           ctx.globalAlpha = tw * (hotT ? 1 : 0.8);
-          ctx.drawImage(haloCool, sx(x, 0.68) - 5 * sc, sy(y - 1, 0.68) - 5 * sc, 10 * sc, 10 * sc);
+          ctx.drawImage(haloCool, sx(x, 0.25) - 5 * sc, sy(y - 1, 0.25) - 5 * sc, 10 * sc, 10 * sc);
         }
       }
-      // the Swiss flag on its pole, fluttering
-      {
-        const fl = LM.flag;
-        const fw = 12;
-        const fh = 8.5;
-        const wav = (u: number) => (reduce ? 0 : Math.sin(T * 4.2 - u * 5) * 1.3 * u + Math.sin(T * 7 - u * 9) * 0.35 * u);
-        const P2 = (u: number, v: number) => [sx(fl.x + 0.8 + u * fw * (1 - Math.abs(wav(u)) * 0.02), 0.25), sy(fl.top + 1 + v * fh + wav(u), 0.25)] as const;
-        ctx.globalAlpha = 1;
-        ctx.globalCompositeOperation = 'source-over';
-        const n = 10;
-        for (let j = 0; j < n; j++) {
-          const u0 = j / n;
-          const u1 = (j + 1) / n;
-          const slope = wav(u1) - wav(u0);
-          const lum = 1 - Math.max(-0.25, Math.min(0.25, slope * 0.9));
-          ctx.fillStyle = `rgb(${Math.round(226 * lum)},${Math.round(40 * lum)},${Math.round(44 * lum)})`;
-          const [a1, a2] = P2(u0, 0);
-          const [b1, b2] = P2(u1, 0);
-          const [c1, c2] = P2(u1, 1);
-          const [d1, d2] = P2(u0, 1);
-          ctx.beginPath();
-          ctx.moveTo(a1, a2);
-          ctx.lineTo(b1 + 0.4, b2);
-          ctx.lineTo(c1 + 0.4, c2);
-          ctx.lineTo(d1, d2);
-          ctx.closePath();
-          ctx.fill();
-        }
-        ctx.fillStyle = '#ffffff';
-        const bar = (u0: number, u1: number, v0: number, v1: number) => {
-          ctx.beginPath();
-          const steps = 4;
-          for (let j = 0; j <= steps; j++) {
-            const [x, y] = P2(u0 + ((u1 - u0) * j) / steps, v0);
-            j ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-          }
-          for (let j = steps; j >= 0; j--) {
-            const [x, y] = P2(u0 + ((u1 - u0) * j) / steps, v1);
-            ctx.lineTo(x, y);
-          }
-          ctx.closePath();
-          ctx.fill();
-        };
-        bar(0.41, 0.59, 0.2, 0.8);
-        bar(0.25, 0.75, 0.4, 0.6);
-        ctx.globalCompositeOperation = 'lighter';
-      }
-      // people walking: along the promenade, across the Skyway and up the village path
+      // people walking: on the city waterfront, across the Skyway and to the Colosseum
       {
         ctx.globalCompositeOperation = 'source-over';
         const person = (x: number, y: number, d: number, h: number, coat: string, skin: string, hair: string, dir: number, ph: number, a: number) => {
@@ -1056,31 +1028,95 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         };
         const coats = ['#ff8a5c', '#7a5ae0', '#2fb0a0', '#e0407a', '#ffd27a', '#3a62c8'];
         const skins = ['#efcaa8', '#d6a07a', '#c88a64', '#f2d0b2'];
-        // promenade: a few strollers, appearing and fading at the ends of the stretch
-        const [p0, p1] = LM.stroll;
+        // the city waterfront street: pedestrians appear from behind the Opera House podium
+        const clipX = sx(LM.opera.x + 156, 0.42);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(clipX, 0, vw, vh);
+        ctx.clip();
         for (let i = 0; i < 3; i++) {
-          const sp = 4 + i * 1.3;
-          const span = p1 - p0;
-          const u = (T * sp + i * 97) % (span * 2);
+          const x0 = LM.road.x0;
+          const span = LM.road.x1 - x0;
+          const u = (T * (3.6 + i * 1.1) + i * 173) % (span * 2);
           const dir = u < span ? 1 : -1;
-          const x = dir > 0 ? p0 + u : p1 - (u - span);
-          const a = clamp(Math.min(x - p0, p1 - x) / 24);
-          person(x, 598.5, 0.25, 12.5, coats[i], skins[i], '#2a1a14', dir, T * 6 + i, a);
+          const x = dir > 0 ? x0 + u : LM.road.x1 - (u - span);
+          person(x, 591, 0.25, 12, coats[i], skins[i], '#2a1a14', dir, T * 6 + i, 1);
+        }
+        // a red double-decker bus, driving slowly along the waterfront
+        {
+          const span = LM.road.x1 + 60 - (LM.road.x0 - 80);
+          const bxw = reduce ? 1520 : LM.road.x0 - 80 + ((T * 11 + 300) % span);
+          const bL = 30;
+          const bH = 15;
+          const px0 = sx(bxw - bL / 2, 0.25);
+          const px1 = sx(bxw + bL / 2, 0.25);
+          const pyB = sy(LM.road.y + 2.6, 0.25);
+          const w2 = px1 - px0;
+          const hh = bH * sc;
+          ctx.globalAlpha = 1;
+          // body
+          const bg = ctx.createLinearGradient(0, pyB - hh, 0, pyB);
+          bg.addColorStop(0, '#ff4a4a');
+          bg.addColorStop(0.55, '#d81e2a');
+          bg.addColorStop(1, '#8a1020');
+          ctx.fillStyle = bg;
+          ctx.beginPath();
+          ctx.roundRect(px0, pyB - hh, w2, hh * 0.9, [hh * 0.18, hh * 0.24, hh * 0.06, hh * 0.06]);
+          ctx.fill();
+          // windows, upper and lower deck, warm inside
+          const win = (y0: number, y1: number) => {
+            const n = 6;
+            for (let k = 0; k < n; k++) {
+              const wx = px0 + w2 * (0.05 + (k * 0.82) / n);
+              ctx.fillStyle = k === n - 1 ? '#3a3050' : '#ffe2a0';
+              ctx.fillRect(wx, pyB - hh * y0, w2 * 0.11, hh * (y0 - y1));
+            }
+          };
+          win(0.86, 0.62);
+          win(0.48, 0.26);
+          // windscreen, cream band, destination blind and headlight
+          ctx.fillStyle = '#bfe0ff';
+          ctx.fillRect(px1 - w2 * 0.07, pyB - hh * 0.48, w2 * 0.06, hh * 0.24);
+          ctx.fillStyle = '#f2e2c4';
+          ctx.fillRect(px0, pyB - hh * 0.56, w2, hh * 0.05);
+          ctx.fillStyle = '#1a1424';
+          ctx.fillRect(px1 - w2 * 0.2, pyB - hh * 0.92, w2 * 0.16, hh * 0.08);
+          ctx.fillStyle = '#ffdf80';
+          ctx.fillRect(px1 - w2 * 0.19, pyB - hh * 0.91, w2 * 0.14, hh * 0.05);
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.9;
+          ctx.drawImage(haloCool, px1 - hh * 0.5, pyB - hh * 0.5, hh, hh * 0.7);
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.globalAlpha = 1;
+          // wheels
+          ctx.fillStyle = '#151020';
+          for (const f of [0.2, 0.8]) {
+            ctx.beginPath();
+            ctx.arc(px0 + w2 * f, pyB - hh * 0.08, hh * 0.13, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = '#b8b0c8';
+          for (const f of [0.2, 0.8]) {
+            ctx.beginPath();
+            ctx.arc(px0 + w2 * f, pyB - hh * 0.08, hh * 0.05, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+        // visitors strolling to the Colosseum along the stone path
+        for (let i = 0; i < 2; i++) {
+          const u = (T * 0.02 + i * 0.5) % 2;
+          const t = u < 1 ? u : 2 - u;
+          const x = 1010 + t * 290;
+          const y = 890 - Math.sin(t * Math.PI) * 10 + t * 8;
+          person(x, y, 0.68, 26, coats[i + 2], skins[i + 1], '#1a1214', u < 1 ? 1 : -1, T * 5.5 + i * 2, clamp(Math.min(t, 1 - t) / 0.06));
         }
         // the Skyway
         for (let i = 0; i < 3; i++) {
           const u = (T * 0.018 + i * 0.37) % 2;
           const t = u < 1 ? u : 2 - u;
           const [x, y] = skywayAt(0.04 + t * 0.92);
-          person(x, y - 1.8, 0.68, 11, coats[i + 3], skins[(i + 1) % 4], '#1a1214', u < 1 ? 1 : -1, T * 6.5 + i * 2, 1);
-        }
-        // the village path
-        {
-          const [v0, v1] = LM.villagePath;
-          const u = (T * 3) % ((v1 - v0) * 2);
-          const dir = u < v1 - v0 ? 1 : -1;
-          const x = dir > 0 ? v0 + u : v1 - (u - (v1 - v0));
-          person(x, 578 - (x - v0) * 0.07, 0.25, 14, '#b02a37', '#f2d0b2', '#8a5a2a', dir, T * 5, clamp(Math.min(x - v0, v1 - x) / 16));
+          person(x, y - 1.3, 0.25, 9, coats[i + 3], skins[(i + 1) % 4], '#1a1214', u < 1 ? 1 : -1, T * 6.5 + i * 2, 1);
         }
         ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = 'lighter';
@@ -1125,10 +1161,6 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         if (puffT < 0) {
           puffT = 0.14;
           puffs.push({ x: 284 + rand(-3, 3), y: 750, t: 0, d: 0.68, s: 1 }, { x: 1090 + rand(-2, 2), y: 748, t: 0, d: 0.68, s: 0.55 });
-          if (Math.random() < 0.5) {
-            const [cx2, cy2] = LM.chimneys[(Math.random() * LM.chimneys.length) | 0];
-            puffs.push({ x: cx2 + rand(-1, 1), y: cy2 - 2, t: 0, d: 0.25, s: 0.4 });
-          }
         }
       }
       for (let i = puffs.length - 1; i >= 0; i--) {

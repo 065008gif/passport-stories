@@ -14,13 +14,13 @@
  * Layers, back to front:
  *   sky       night clouds (the sky itself is a canvas)  (no parallax)
  *   far       far ridges                                 depth 0.12
- *   skyline   London Eye, Eiffel Tower, the Matterhorn  depth 0.25
- *   water     lake, Swiss village, Opera House, bridge  depth 0.42
- *   banks     blossom tree + hanami, Gardens by the Bay depth 0.68
+ *   skyline   the Matterhorn (left); London, the Eye, Supertrees, Eiffel Tower (right)  depth 0.25
+ *   water     lake, Opera House, bridge                 depth 0.42
+ *   banks     blossom tree + hanami (left), Colosseum (right) depth 0.68
  *   fore      path, pier, water lanterns, framing       depth 1
  */
 import React from 'react';
-import { LandmarkDefs, LondonEye, EiffelTower, OperaHouse, AlpineHillside, PromenadeBack, PromenadeFront, BridgeLandings, GardensByTheBay, HanamiGarden } from './cultureLandmarks';
+import { LandmarkDefs, LondonEye, EiffelTower, OperaHouse, CityBack, CityWaterfront, LeftShore, SkylineGardens, Colosseum, ColosseumBank, HanamiGarden } from './cultureLandmarks';
 
 /* ------------------------------ helpers ------------------------------ */
 export function rng(seed: number) {
@@ -421,11 +421,12 @@ export default function CultureWorld() {
 
       {/* ================= SKYLINE ================= */}
       <g id="cw-skyline" data-depth="0.25">
-        <PromenadeBack />
+        <CityBack />
         <LondonEye />
         <EiffelTower />
+        <SkylineGardens />
         {/* the Matterhorn in alpenglow (Switzerland) */}
-        <g data-spot="alps" className="cw-spot" transform="translate(200 0)">
+        <g data-spot="alps" className="cw-spot" transform="translate(-1002 0)">
           <polygon points="1170,615 1258,522 1298,472 1334,402 1361,332 1391,262 1402,256 1409,300 1417,352 1439,432 1420,520 1380,615" fill="url(#cw-peak-lit)" />
           <polygon points="1402,256 1420,272 1450,340 1490,420 1540,500 1612,615 1380,615 1420,520 1439,432 1417,352 1409,300" fill="url(#cw-peak-shade)" />
           <path d="M1383,282 L1391,262 L1402,256 L1420,272 L1436,306 L1424,302 L1414,318 L1404,300 L1394,312 L1388,296 Z" fill="#ffffff" />
@@ -441,9 +442,9 @@ export default function CultureWorld() {
             <path d="M1500,440 L1536,500 L1560,540" stroke="#8a78f0" strokeWidth="2" opacity=".7" />
           </g>
         </g>
-        {/* the inhabited hillside below the mountain, and the promenade along the far shore */}
-        <AlpineHillside />
-        <PromenadeFront />
+        {/* the natural shore under the mountain on the left, the city's waterfront street on the right */}
+        <LeftShore />
+        <CityWaterfront />
       </g>
 
       {/* ================= WATER + BRIDGE ================= */}
@@ -455,15 +456,14 @@ export default function CultureWorld() {
         <ellipse cx="905" cy="612" rx="520" ry="90" fill="url(#cw-sunpath)" />
 
         {/* the Matterhorn mirrored in the lake, broken by ripples */}
-        <g data-spot="alps" className="cw-spot cw-reflection" mask="url(#cw-reflect-mask)" transform="translate(200 0)">
+        <g data-spot="alps" className="cw-spot cw-reflection" mask="url(#cw-reflect-mask)" transform="translate(-1002 0)">
           <g transform="translate(0 1230) scale(1 -1)">
             <polygon points="1170,615 1258,522 1298,472 1334,402 1361,332 1391,262 1402,256 1409,300 1417,352 1439,432 1420,520 1380,615" fill="#d9ccff" />
             <polygon points="1402,256 1420,272 1450,340 1490,420 1540,500 1612,615 1380,615 1420,520 1439,432 1417,352 1409,300" fill="#2c2070" />
           </g>
           </g>
 
-        {/* landings at both ends of the bridge, and the Opera House on its forecourt */}
-        <BridgeLandings />
+        {/* the Opera House on its waterfront podium */}
         <OperaHouse />
 
         {/* the lantern bridge (China) */}
@@ -501,8 +501,8 @@ export default function CultureWorld() {
       <g id="cw-banks" data-depth="0.68">
         <g id="cw-bank-l">
         {/* ---- left bank: blossom tree and tea (Japan) ---- */}
-        <path d="M-300,656 L-60,650 Q200,632 420,660 Q560,676 640,720 L640,960 L-300,960 Z" fill="url(#cw-ground-l)" />
-        <path d="M-300,658 L-60,652 Q200,634 420,662 Q560,678 640,722" fill="none" stroke="#b8f0c8" strokeWidth="2.5" opacity=".55" />
+        <path d="M-300,656 L-60,650 Q200,632 360,662 Q450,698 500,760 Q534,820 548,870 Q556,910 562,960 L-300,960 Z" fill="url(#cw-ground-l)" />
+        <path d="M-300,658 L-60,652 Q200,634 360,664 Q450,700 500,762 Q534,822 548,872 Q556,912 562,960" fill="none" stroke="#b8f0c8" strokeWidth="2.5" opacity=".55" />
         <g data-spot="blossom" className="cw-spot" transform="translate(-280 0)">
           {/* trunk and branches */}
           <path d="M262,830 C270,760 250,700 286,640 C300,612 296,580 300,548 L316,548 C318,590 322,620 312,650 C290,712 302,770 300,830 Z" fill="url(#cw-trunk)" />
@@ -561,8 +561,9 @@ export default function CultureWorld() {
 
         </g>
         <g id="cw-bank-r">
-        {/* ---- Gardens by the Bay on the right shore ---- */}
-        <GardensByTheBay />
+        {/* ---- the Colosseum on the right bank ---- */}
+        <ColosseumBank />
+        <Colosseum />
         {/* the jetty at the foot of the hill */}
         <g data-spot="jetty" className="cw-spot" transform="translate(-110 0)">
           <path d="M1150,768 L1236,792 L1250,782 L1168,760 Z" fill="#a8704a" />
@@ -669,7 +670,7 @@ export const SPOTS: Record<string, { label: string; place: string; slug: string 
   jetty: { label: 'Quiet hours by an alpine lake', place: 'Switzerland', slug: null },
   alphorn: { label: 'An alphorn across the valley', place: 'Switzerland', slug: null },
   eiffel: { label: 'The Eiffel Tower sparkling at night', place: 'France', slug: 'france' },
-  village: { label: 'Lamplight in an alpine village', place: 'Switzerland', slug: null },
+  colosseum: { label: 'Evening light in the Colosseum', place: 'Italy', slug: 'italy' },
   supertrees: { label: 'The Supertrees of Gardens by the Bay', place: 'Singapore', slug: 'singapore' },
   londoneye: { label: 'The London Eye over the Thames', place: 'United Kingdom', slug: 'united-kingdom' },
   opera: { label: 'Moonlight on the Opera House sails', place: 'Australia', slug: 'australia' },
