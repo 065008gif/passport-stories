@@ -27,7 +27,7 @@ const FAR_CITY = true;
 
 /* ------------------------------ helpers ------------------------------ */
 /** The lit path and stone lanterns leading down into the next section (part of the scroll journey). */
-const SHOW_PATH = false;
+const SHOW_PATH = true;
 
 export function rng(seed: number) {
   let s = seed >>> 0;

@@ -470,12 +470,14 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
     let nextShoot = 2;
 
     // the top edge of the green bank, left of the water (world units)
-    const bankTop = (x: number) => (x < 200 ? 716 - (x + 300) * 0.034 : x < 380 ? 699 + (x - 200) * 0.13 : 722 + (x - 380) * 0.5);
+    const bankTop = (x: number) =>
+      x < 200 ? 716 - (x + 300) * 0.034 : x < 380 ? 699 + (x - 200) * 0.13 : x < 500 ? 722 + (x - 380) * 0.5 : x < 548 ? 782 + (x - 500) * 1.9 : 872 + (x - 548) * 6.3;
     const petals: Petal[] = [];
     const addPetal = (x: number, y: number, d: number, kick = 0, blur = false) => {
       if (petals.length > 520) return;
-      // keep new petals to the tree's side of the mountain
-      if (y < 618 && x > 150 + (618 - y) * 0.62) x = 150 + (618 - y) * 0.62 - Math.random() * 120;
+      // petals live only over the green bank: anything spawned above it starts just inside its top edge
+      if (x > 545) return;
+      if (y < bankTop(x) + 4) y = bankTop(x) + 4 + Math.random() * 40;
       petals.push({
         x,
         y,
@@ -963,7 +965,8 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       // London Eye: capsules riding the rim (they stay upright), lit lavender, ice blue, pink and white
       {
         const E = LM.eye;
-        const hot = spotHot('londoneye');
+        // always fully lit, hover or not
+        const hot = true;
         const rot = reduce ? 0 : T * 0.05;
         const tones = ['#ffe0f4', '#ffffff', '#ffc4e8', '#d8f6ff'];
         // the whole wheel lit: a soft halo, glowing spokes, and a ring of bulbs changing colour around the rim
@@ -1959,8 +1962,9 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         while (n > 0) {
           if (Math.random() < n) {
             const dd = Math.random();
-            if (Math.random() < 0.7) addPetal(...tw(rand(-220, 290), rand(360, 580)), dd < 0.25 ? 0.6 : 0.68);
-            else addPetal(...tw(rand(-360, 420), rand(380, 520)), 0.68);
+            void dd;
+            const bx2 = rand(-260, 530);
+            addPetal(bx2, bankTop(bx2) + rand(4, 60), 0.68);
           }
           n -= 1;
         }
@@ -1968,12 +1972,12 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         let m = rate * 0.55 * dt;
         while (m > 0) {
           if (Math.random() < m) {
-            const bx = rand(120, 600);
-            addPetal(bx, bankTop(bx) - rand(30, 110), 0.68);
+            const bx = rand(120, 530);
+            addPetal(bx, bankTop(bx) + rand(4, 50), 0.68);
           }
           m -= 1;
         }
-        if (Math.random() < dt * (0.25 + blossom * 1.2) * (1 - closeP) * 0.6) addPetal(...tw(rand(-300, 320), rand(380, 560)), 0.95, 0, true);
+        if (false && Math.random() < dt * (0.25 + blossom * 1.2) * (1 - closeP) * 0.6) addPetal(...tw(rand(-300, 320), rand(380, 560)), 0.95, 0, true);
       }
       const wind = 4 + Math.sin(T / 2.3) * 6 + Math.max(0, Math.sin(T / 5.1)) * 8;
       for (let i = petals.length - 1; i >= 0; i--) {
@@ -2003,7 +2007,8 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           }
           if (pe.x > 660) pe.life -= dt * 0.8;
           // never over the mountain or the Swiss houses: a petal drifting in front of them fades away at once
-          if (pe.y < 618 && pe.x > 150 + (618 - pe.y) * 0.62 && pe.x < 660) pe.life -= dt * 6;
+          // strictly over the green bank: a petal that drifts off it (above the top edge or past the shore) is gone
+          if (pe.y < bankTop(pe.x) + 2 || pe.x > 560) pe.life = 0;
         }
         const x = sx(pe.x, pe.d);
         const y = sy(pe.y, pe.d);
