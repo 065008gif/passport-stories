@@ -2589,6 +2589,9 @@ footer.bg-ink {
 /* without the scroll journey the hero is a single still screen and the next section simply follows it */
 .culture-hero.culture-hero--still { height: 100svh; }
 .culture-hero.culture-hero--still + .explore-section { margin-top: 0; }
+/* no dark fade reaching up over the hero, and no scroll cue */
+.culture-hero.culture-hero--still + .explore-section::before { display: none; }
+.culture-hero--still .culture-start { display: none; }
 /* the journey's travel titles: a country name in warm ivory and gold, a fine rule, a quiet line beneath */
 .culture-label {
   position: absolute; left: 0; top: 0; z-index: 6;
