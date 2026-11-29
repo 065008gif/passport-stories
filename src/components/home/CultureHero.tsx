@@ -1308,7 +1308,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           const sway = reduce ? 0 : Math.sin(T * 0.7 + i) * 0.03;
           const px = sx(F.x, 1);
           const py = sy(F.y + bob, 1);
-          const k = sc * F.s * 1.6;
+          const k = sc * F.s * 1.35;
           const pulse = 0.85 + 0.15 * Math.sin(T * 1.3 + i * 2);
           ctx.globalCompositeOperation = 'lighter';
           // a faint magical glow on the water around the flower, and a golden trail of reflected light
