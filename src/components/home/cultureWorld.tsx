@@ -602,7 +602,7 @@ export default function CultureWorld() {
             <path d={`M${x - 15 * s},${y - 44 * s} L${x},${y - 56 * s} L${x + 15 * s},${y - 44 * s} Z`} fill="#6a5a7a" />
           </g>
         ))}
-        {/* the pier and floating lanterns */}
+        {/* the pier; the lotus flowers and water lilies on the water are painted on the light canvas (CultureHero), these are their hover areas */}
         <path d="M740,772 L860,772 L870,782 L730,782 Z" fill="#8a5a4a" />
         <g data-spot="water" className="cw-spot cw-floaters">
           {[
@@ -611,12 +611,7 @@ export default function CultureWorld() {
             [640, 728, 0.7],
             [960, 732, 0.75],
           ].map(([x, y, s], i) => (
-            <g key={i} className="cw-floater" style={{ '--i': i } as React.CSSProperties}>
-              <ellipse cx={x} cy={(y as number) + 10 * (s as number)} rx={26 * (s as number)} ry={5 * (s as number)} fill="#ffb84d" opacity=".5" />
-              <circle className="cw-glow" cx={x} cy={y} r={34 * (s as number)} fill="url(#cw-lampglow)" />
-              <path d={`M${(x as number) - 10 * (s as number)},${(y as number) + 6 * (s as number)} L${(x as number) + 10 * (s as number)},${(y as number) + 6 * (s as number)} L${(x as number) + 7 * (s as number)},${(y as number) - 8 * (s as number)} L${(x as number) - 7 * (s as number)},${(y as number) - 8 * (s as number)} Z`} fill="#ffd36a" />
-              <rect x={(x as number) - 12 * (s as number)} y={(y as number) + 5 * (s as number)} width={24 * (s as number)} height={4 * (s as number)} fill="#7a3a2a" />
-            </g>
+            <ellipse key={i} cx={x} cy={y} rx={30 * s} ry={14 * s} fill="transparent" />
           ))}
         </g>
         {/* framing plants */}
@@ -672,5 +667,5 @@ export const SPOTS: Record<string, { label: string; place: string; slug: string 
   supertrees: { label: 'The Supertrees of Gardens by the Bay', place: 'Singapore', slug: 'singapore' },
   londoneye: { label: 'The London Eye over the Thames', place: 'United Kingdom', slug: 'united-kingdom' },
   opera: { label: 'Moonlight on the Opera House sails', place: 'Australia', slug: 'australia' },
-  water: { label: 'Wishes floating downstream', place: 'Many places', slug: null },
+  water: { label: 'Lotus and water lilies on the lake at night', place: 'Many places', slug: null },
 };

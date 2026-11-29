@@ -97,6 +97,13 @@ const NIGHT_RGB = SKY_NIGHT.map(hex);
 const PINK_RGB = SKY_PINK.map(hex);
 
 /* fixed lights in the painting: [x, y, depth, size, warm?, reflect-from-y] */
+/** the four flowers on the water, at the positions of the old floating lanterns (left to right: lotus, lily, lotus, lily) */
+const FLOWERS: { x: number; y: number; s: number; kind: 'lotus' | 'lily'; seed: number }[] = [
+  { x: 640, y: 728, s: 0.7, kind: 'lotus', seed: 3 },
+  { x: 690, y: 748, s: 1, kind: 'lily', seed: 7 },
+  { x: 905, y: 752, s: 0.9, kind: 'lotus', seed: 11 },
+  { x: 960, y: 732, s: 0.75, kind: 'lily', seed: 17 },
+];
 const BRIDGE_LAMPS = [680, 740, 800, 860, 920].map((x) => [x, 524 + (1 - Math.pow((x - 800) / 170, 2)) * 26 + 14] as const);
 const LIGHTS: { x: number; y: number; d: number; r: number; c: 0 | 1; ry: number; rl: number; tint?: 'v' | 't' }[] = [
   ...BRIDGE_LAMPS.map(([x, y]) => ({ x, y, d: 0.42, r: 0.78, c: 0 as const, ry: 652, rl: 80 })),
@@ -124,12 +131,8 @@ const LIGHTS: { x: number; y: number; d: number; r: number; c: 0 | 1; ry: number
     [640, 862, 0.95],
     [960, 862, 0.95],
   ] as const).map(([x, y, r]) => ({ x, y, d: 1, r, c: 1 as const, ry: 0, rl: 0 })),
-  ...([
-    [690, 748, 1],
-    [905, 752, 0.9],
-    [640, 728, 0.7],
-    [960, 732, 0.75],
-  ] as const).map(([x, y, s]) => ({ x, y, d: 1, r: s * 1.1, c: 1 as const, ry: y + 12 * s, rl: 36 * s })),
+  // a soft golden glow from the hearts of the two lotus flowers, reflected faintly
+  ...FLOWERS.filter((f) => f.kind === 'lotus').map((f) => ({ x: f.x, y: f.y - 8 * f.s, d: 1, r: f.s * 0.45, c: 1 as const, ry: f.y + 8 * f.s, rl: 16 * f.s })),
 ];
 
 /* warm pools of light on the ground: [x, y, depth, rx, ry] */
@@ -1062,6 +1065,163 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         ctx.stroke();
         const ss = 4.6 * Math.sqrt(sc) * p.s;
         ctx.drawImage(starDot, sx(p.x, 0.2) - ss, sy(p.y, 0.2) - ss, ss * 2, ss * 2);
+      }
+      // lotus flowers and water lilies where the floating lanterns used to be: bobbing gently, with ripples and reflections
+      {
+        const rr = (seed: number) => {
+          let v = seed * 9301 + 49297;
+          return () => ((v = (v * 9301 + 49297) % 233280) / 233280);
+        };
+        const petal = (bx: number, by: number, ang: number, len: number, w: number, c0: string, c1: string) => {
+          const dx = Math.sin(ang);
+          const dy = -Math.cos(ang);
+          const tx = bx + dx * len;
+          const ty = by + dy * len;
+          const px = -dy;
+          const py = dx;
+          const g = ctx.createLinearGradient(bx, by, tx, ty);
+          g.addColorStop(0, c0);
+          g.addColorStop(1, c1);
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.bezierCurveTo(bx + px * w + dx * len * 0.3, by + py * w + dy * len * 0.3, tx + px * w * 0.5 - dx * len * 0.18, ty + py * w * 0.5 - dy * len * 0.18, tx, ty);
+          ctx.bezierCurveTo(tx - px * w * 0.5 - dx * len * 0.18, ty - py * w * 0.5 - dy * len * 0.18, bx - px * w + dx * len * 0.3, by - py * w + dy * len * 0.3, bx, by);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,240,250,0.45)';
+          ctx.lineWidth = 0.35;
+          ctx.beginPath();
+          ctx.moveTo(bx + dx * len * 0.15, by + dy * len * 0.15);
+          ctx.quadraticCurveTo(bx + dx * len * 0.55 + px * w * 0.1, by + dy * len * 0.55 + py * w * 0.1, tx - dx * len * 0.08, ty - dy * len * 0.08);
+          ctx.stroke();
+        };
+        const pad = (cx: number, cy: number, rx: number, ry: number, notch: number, shade: number) => {
+          const g = ctx.createLinearGradient(cx, cy - ry, cx, cy + ry);
+          g.addColorStop(0, shade > 0 ? '#3fae6e' : '#2f9460');
+          g.addColorStop(1, '#14513a');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.ellipse(cx, cy, rx, ry, 0, notch + 0.22, notch - 0.22 + Math.PI * 2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(160,240,190,0.45)';
+          ctx.lineWidth = 0.45;
+          for (let k = 0; k < 11; k++) {
+            const a = notch + 0.35 + (k / 10) * (Math.PI * 2 - 0.7);
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.quadraticCurveTo(cx + Math.cos(a) * rx * 0.5, cy + Math.sin(a) * ry * 0.6, cx + Math.cos(a) * rx * 0.92, cy + Math.sin(a) * ry * 0.92);
+            ctx.stroke();
+          }
+          // a moonlit rim on the far edge, slightly curled
+          ctx.strokeStyle = 'rgba(210,255,230,0.7)';
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx, ry, 0, Math.PI * 1.05, Math.PI * 1.95);
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(8,40,28,0.6)';
+          ctx.beginPath();
+          ctx.ellipse(cx, cy + 0.6, rx, ry, 0, Math.PI * 0.1, Math.PI * 0.9);
+          ctx.stroke();
+        };
+        const lotus = (r: () => number, hot: boolean) => {
+          pad(-4, 3, 22, 6.5, Math.PI * (0.2 + r() * 0.3), 1);
+          // a warm glow in the heart
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = hot ? 0.75 : 0.5;
+          ctx.drawImage(halo, -14, -24, 28, 28);
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.globalAlpha = 1;
+          const lav = r() < 0.5;
+          const deep = lav ? '#a86ae0' : '#d9488c';
+          const mid = lav ? '#d6b6ff' : '#ff8ac0';
+          const tip = '#fff0f8';
+          // back petals, outer open ring, middle ring, inner cup, seed pod, front petals
+          const tw = (r() - 0.5) * 0.12;
+          [-1.15, -0.62, 0.62, 1.15].forEach((a) => petal(0, -2, a * 0.95 + tw, 13, 4.6, deep, mid));
+          [-1.45, 1.45, -1.0, 1.0].forEach((a) => petal(0, -1, a + tw, 15, 4.4, deep, tip));
+          [-0.55, -0.2, 0.2, 0.55].forEach((a) => petal(0, -2, a + tw, 16, 4.2, mid, tip));
+          ctx.fillStyle = '#ffd24a';
+          ctx.beginPath();
+          ctx.ellipse(0, -9, 3.6, 1.6, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#c89a2a';
+          for (let k = 0; k < 5; k++) {
+            ctx.beginPath();
+            ctx.arc(-2 + k, -9.2 + (k % 2) * 0.5, 0.35, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          [-0.32, 0.05, 0.38].forEach((a) => petal(0, 0, a + tw, 12, 4.6, deep, tip));
+          [-1.25, 1.25].forEach((a) => petal(0, 1, a * 1.08 + tw, 14, 4.2, mid, tip));
+        };
+        const lily = (r: () => number) => {
+          pad(10, 4, 14, 4.2, Math.PI * (1.2 + r() * 0.3), -1);
+          pad(-3, 2, 22, 6.6, Math.PI * (0.15 + r() * 0.4), 1);
+          const pinkTip = r() < 0.6 ? '#ffc8de' : '#fff2e0';
+          // an open star of narrow petals, seen from above at a low angle
+          const ring = (n: number, len: number, w: number, lift: number, off: number, c0: string, c1: string) => {
+            const order = Array.from({ length: n }, (_, k) => k).sort((a, b) => Math.sin(((a + off) / n) * Math.PI * 2) - Math.sin(((b + off) / n) * Math.PI * 2));
+            for (const k of order) {
+              const a = ((k + off) / n) * Math.PI * 2;
+              const ex = Math.cos(a) * len;
+              const ey = Math.sin(a) * len * 0.32 - lift;
+              petal(0, -lift * 0.4, Math.atan2(ex, -ey), Math.hypot(ex, ey), w, c0, c1);
+            }
+          };
+          ring(11, 16, 3, 1.4, r(), '#efe2f0', pinkTip);
+          ring(9, 12, 2.8, 4.4, r() + 0.5, '#fff8f0', pinkTip);
+          ring(7, 8, 2.3, 7.2, r(), '#ffffff', '#fff2e6');
+          ctx.fillStyle = '#ffd24a';
+          ctx.beginPath();
+          ctx.ellipse(0, -6.6, 3.2, 1.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffb02a';
+          for (let k = 0; k < 6; k++) {
+            ctx.beginPath();
+            ctx.arc(-2 + k * 0.8, -7.2 - (k % 2) * 0.5, 0.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        };
+        const hotW = spotHot('water');
+        FLOWERS.forEach((F, i) => {
+          const bob = reduce ? 0 : Math.sin(T * 1.05 + i * 1.7) * 0.9 * F.s;
+          const sway = reduce ? 0 : Math.sin(T * 0.7 + i) * 0.03;
+          const px = sx(F.x, 1);
+          const py = sy(F.y + bob, 1);
+          const k = sc * F.s;
+          // ripples spreading from the flower
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.strokeStyle = '#d8c8ff';
+          ctx.lineWidth = 0.8;
+          for (let r = 0; r < 2; r++) {
+            const ph = (T * 0.22 + r / 2 + i * 0.27) % 1;
+            ctx.globalAlpha = 0.3 * (1 - ph);
+            ctx.beginPath();
+            ctx.ellipse(px, py + 3 * k, (24 + ph * 26) * k, (6 + ph * 6) * k, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.globalCompositeOperation = 'source-over';
+          // a soft reflection below
+          ctx.save();
+          ctx.translate(px, py + 10 * k);
+          ctx.scale(k, -k * 0.5);
+          ctx.globalAlpha = 0.12;
+          if (F.kind === 'lotus') lotus(rr(F.seed), false);
+          else lily(rr(F.seed));
+          ctx.restore();
+          // the flower
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(sway);
+          ctx.scale(k, k);
+          ctx.globalAlpha = 1;
+          if (F.kind === 'lotus') lotus(rr(F.seed), hotW);
+          else lily(rr(F.seed));
+          ctx.restore();
+        });
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'lighter';
       }
       // boats on the lake: a Hoi An lantern boat, a Thai floating-market boat, a small sampan further back
       for (const B of LM.boats) {
