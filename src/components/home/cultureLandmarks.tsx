@@ -38,12 +38,15 @@ export const LM = {
   },
   // street lamps on the waterfront street
   lamps: [1540, 1600, 1660, 1720, 1790, 1860],
+  /** the cherry tree's size (1 = its original size); it scales about the foot of its trunk at world (0, 830) */
+  treeScale: 0.86,
   road: { y: 600, x0: 1496, x1: 1960 },
   colosseum: { x: 1420, y: 716, a: 136, b: 36, h: 98 },
   boats: [
+    // drawn back to front: the little sampan far out, then the two travelling boats
+    { kind: 'sampan', x: 1720, y: 630, len: 42, dir: -1, d: 0.42 },
     { kind: 'hoian', x: 1178, y: 688, len: 132, dir: 1, d: 0.42 },
     { kind: 'thai', x: 410, y: 674, len: 134, dir: -1, d: 0.42 },
-    { kind: 'sampan', x: 1508, y: 646, len: 46, dir: -1, d: 0.42 },
   ] as { kind: 'hoian' | 'thai' | 'sampan'; x: number; y: number; len: number; dir: 1 | -1; d: number }[],
   coloLamps: [
     [1178, 738],

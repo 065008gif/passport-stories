@@ -20,7 +20,7 @@
  *   fore      path, pier, water lanterns, framing       depth 1
  */
 import React from 'react';
-import { DistantCity, LandmarkDefs, LondonEye, EiffelTower, OperaHouse, OperaReflection, SwissVillage, CityBack, CityWaterfront, LeftShore, Colosseum, ColosseumBank, HanamiGarden } from './cultureLandmarks';
+import { LM, DistantCity, LandmarkDefs, LondonEye, EiffelTower, OperaHouse, OperaReflection, SwissVillage, CityBack, CityWaterfront, LeftShore, Colosseum, ColosseumBank, HanamiGarden } from './cultureLandmarks';
 
 /** Distant city silhouettes behind the right skyline instead of the blue mountain range. */
 const FAR_CITY = true;
@@ -514,7 +514,7 @@ export default function CultureWorld() {
         {/* ---- left bank: blossom tree and tea (Japan) ---- */}
         <path d="M-300,716 L-60,710 Q200,694 380,722 Q462,742 500,782 Q534,826 548,872 Q556,910 562,960 L-300,960 Z" fill="url(#cw-ground-l)" />
         <path d="M-300,718 L-60,712 Q200,696 380,724 Q462,744 500,784 Q534,828 548,874 Q556,912 562,960" fill="none" stroke="#b8f0c8" strokeWidth="2.5" opacity=".55" />
-        <g data-spot="blossom" className="cw-spot" transform="translate(-280 0)">
+        <g data-spot="blossom" className="cw-spot" transform={`translate(-280 0) translate(280 830) scale(${LM.treeScale}) translate(-280 -830)`}>
           {/* trunk and branches */}
           <path d="M262,830 C270,760 250,700 286,640 C300,612 296,580 300,548 L316,548 C318,590 322,620 312,650 C290,712 302,770 300,830 Z" fill="url(#cw-trunk)" />
           <g fill="none" stroke="url(#cw-trunk)" strokeLinecap="round">

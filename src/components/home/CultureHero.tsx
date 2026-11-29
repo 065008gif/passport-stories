@@ -485,7 +485,9 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       });
     };
     // twinkles in the blossom canopy
-    const canopy = [
+    const TS = LM.treeScale;
+    const tw = (x: number, y: number) => [x * TS, 830 + (y - 830) * TS] as const;
+    const canopy0 = [
       [-130, 470, 92, 70],
       [-20, 405, 120, 86],
       [115, 420, 118, 82],
@@ -494,6 +496,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       [50, 500, 120, 70],
       [-65, 525, 95, 58],
     ];
+    const canopy = canopy0.map(([x, y, rx, ry]) => [x * TS, 830 + (y - 830) * TS, rx * TS, ry * TS]);
     const twinkles = Array.from({ length: phone() ? 30 : 60 }, () => {
       const [x, y, rx, ry] = canopy[(Math.random() * canopy.length) | 0];
       const a = rand(0, 6.28);
@@ -894,7 +897,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
 
       // petal gusts carry the camera between moments; stronger when you scroll faster
       // a burst from the tree when you scroll into the blossom
-      if (!reduce && speed > 0.01 && closeP < 0.2 && Math.random() < Math.min(0.3, speed * 1.2)) addPetal(rand(-220, 280), rand(360, 560), 0.68, 20);
+      if (!reduce && speed > 0.01 && closeP < 0.2 && Math.random() < Math.min(0.3, speed * 1.2)) addPetal(...tw(rand(-220, 280), rand(360, 560)), 0.68, 20);
 
       ptr.x += (ptr.tx - ptr.x) * (1 - Math.exp(-dt * 4));
       ptr.y += (ptr.ty - ptr.y) * (1 - Math.exp(-dt * 4));
@@ -1070,8 +1073,8 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           const volley = Math.random() < 0.35 ? 2 + ((Math.random() * 2) | 0) : 1;
           fwT = volley > 1 ? 3.6 + Math.random() * 2 : 1.6 + Math.random() * 1.8;
           for (let v = 0; v < volley; v++) {
-            const tx = rand(1120, 1720);
-            rockets.push({ x: tx + rand(-30, 30), y: 600, tx, ty: rand(150, 300), t: -v * 0.25, kind: (Math.random() * 4) | 0, pal: (Math.random() * FW_PAL.length) | 0 });
+            const tx = LM.opera.x + rand(-70, 70);
+            rockets.push({ x: tx + rand(-12, 12), y: 590, tx, ty: rand(300, 400), t: -v * 0.25, kind: (Math.random() * 4) | 0, pal: (Math.random() * FW_PAL.length) | 0 });
           }
         }
       }
@@ -1100,7 +1103,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           const n = r.kind === 3 ? 90 : 72;
           for (let k = 0; k < n; k++) {
             const ang = (k / n) * Math.PI * 2 + Math.random() * 0.08;
-            let sp = rand(88, 124);
+            let sp = rand(66, 96);
             if (r.kind === 2 && k % 2) sp *= 0.55; // a ring inside the ring
             const willow = r.kind === 1;
             fws.push({ x: r.tx, y: r.ty, px: r.tx, py: r.ty, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: willow ? 1.6 : 1.15, c: willow ? '#ffd27a' : k % 3 === 0 ? c2 : c1, s: willow ? 0.9 : 1.15, drag: willow ? 1.9 : 1.5, g: willow ? 26 : 16, crackle: r.kind === 3 });
@@ -1339,28 +1342,40 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       // boats on the lake: a Hoi An lantern boat, a Thai floating-market boat, a small sampan further back
       for (const B of LM.boats) {
         const t0 = B.x * 0.013;
-        // the lantern boat glides slowly from right to left, bow first, fading in and out at the ends of its route;
-        // the others only drift a little on the current
+        // the two travelling boats loop end to end (below); the sampan only drifts a little on the current
         let bx = B.x + (reduce ? 0 : Math.sin(T * 0.035 + t0) * (B.kind === 'sampan' ? 6 : 5));
         let fa = 1;
         let dirNow: 1 | -1 = B.dir;
+        let byy = B.y;
+        let kk = 1;
         if (B.kind === 'hoian') {
-          // sails to the Eiffel Tower end, eases to a stop, turns and comes back toward the bridge
-          const ph = reduce ? Math.PI * 0.6 : T * 0.0628 + 0.4;
-          bx = 1028 + ((1 - Math.cos(ph)) / 2) * 220;
+          // a loop from the bridge all the way to the Paris buildings at the far end and back: it rises into the
+          // open water behind the Colosseum and grows a little smaller as it sails away, turning at each end
+          const ph = reduce ? Math.PI * 0.6 : T * 0.03 + 0.4;
+          bx = 1030 + ((1 - Math.cos(ph)) / 2) * 830;
           dirNow = Math.sin(ph) >= 0 ? 1 : -1;
+          byy = 688 - smooth(clamp((bx - 1030) / 280)) * 36;
+          kk = 1 - 0.18 * clamp((bx - 1030) / 500);
         } else if (B.kind === 'thai') {
-          // paddles to the cherry tree end, then turns and heads back toward the bridge
-          const ph = reduce ? Math.PI * 0.6 : T * 0.049 + 0.6;
-          bx = 525 - ((1 - Math.cos(ph)) / 2) * 230;
+          // a loop from the bridge to the lady with the red umbrella under the cherry tree and back
+          const ph = reduce ? Math.PI * 0.6 : T * 0.027 + 0.6;
+          bx = 525 - ((1 - Math.cos(ph)) / 2) * 595;
           dirNow = Math.sin(ph) >= 0 ? -1 : 1;
         }
         if (fa <= 0.01) continue;
         const bob = reduce ? 0 : Math.sin(T * 0.9 + t0) * 0.35;
         const tilt = reduce ? 0 : Math.sin(T * 0.7 + t0) * 0.007;
-        const k = B.len / 100; // drawings below are for a 100-unit boat
+        const k = (B.len / 100) * kk; // drawings below are for a 100-unit boat
         const px = sx(bx, B.d);
-        const py = sy(B.y + bob, B.d);
+        const py = sy(byy + bob, B.d);
+        // the cherry tree's trunk stands in front of the lake: the boats pass behind it
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, vw, vh);
+        const trunk: [number, number][] = [[-22, 832], [-12, 760], [-33, 700], [3, 640], [17, 600], [17, 546], [39, 546], [41, 600], [35, 650], [25, 700], [25, 770], [23, 832]];
+        trunk.map(([tx, ty]) => tw(tx, ty)).forEach(([tx, ty], j) => (j ? ctx.lineTo(sx(tx, 0.68), sy(ty, 0.68)) : ctx.moveTo(sx(tx, 0.68), sy(ty, 0.68))));
+        ctx.closePath();
+        ctx.clip('evenodd');
         const hull = () => {
           ctx.beginPath();
           if (B.kind === 'hoian') {
@@ -1651,7 +1666,8 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           ctx.globalAlpha = (0.3 * fl) * fa;
           ctx.drawImage(halo, wx - R * 0.6, py + 2 * sc, R * 1.2, R * 2.6);
         }
-        ctx.globalAlpha = (1) * fa;
+        ctx.globalAlpha = 1;
+        ctx.restore();
       }
       // the Swiss flag on its pole, fluttering
       {
@@ -1921,12 +1937,12 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         while (n > 0) {
           if (Math.random() < n) {
             const dd = Math.random();
-            if (Math.random() < 0.7) addPetal(rand(-220, 290), rand(360, 580), dd < 0.25 ? 0.6 : 0.68);
-            else addPetal(rand(-360, 420), rand(380, 520), 0.68);
+            if (Math.random() < 0.7) addPetal(...tw(rand(-220, 290), rand(360, 580)), dd < 0.25 ? 0.6 : 0.68);
+            else addPetal(...tw(rand(-360, 420), rand(380, 520)), 0.68);
           }
           n -= 1;
         }
-        if (Math.random() < dt * (0.25 + blossom * 1.2) * (1 - closeP) * 0.6) addPetal(rand(-300, 320), rand(380, 560), 0.95, 0, true);
+        if (Math.random() < dt * (0.25 + blossom * 1.2) * (1 - closeP) * 0.6) addPetal(...tw(rand(-300, 320), rand(380, 560)), 0.95, 0, true);
       }
       const wind = 4 + Math.sin(T / 2.3) * 6 + Math.max(0, Math.sin(T / 5.1)) * 8;
       for (let i = petals.length - 1; i >= 0; i--) {
