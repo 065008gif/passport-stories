@@ -72,6 +72,8 @@ const CLOSE_AT = 0.55;
 const AURORA = true;
 /** The mountain now stands on the left (peak moved from x 1602 to 400); the aurora moves with it, unchanged. */
 const AURORA_SHIFT = -1202;
+/** The scene used to slide with the mouse; it now stays still (only the boats and the scene's own life move). */
+const POINTER_PARALLAX = false;
 /** firework colour pairs: gold, rose, violet, ice, emerald, coral */
 const FW_PAL: [string, string][] = [['#ffd86a', '#fff6d0'], ['#ff5fa8', '#ffd0ea'], ['#b48cff', '#ffffff'], ['#6ae8ff', '#e8fbff'], ['#5cf0a0', '#e8fff0'], ['#ff8a4a', '#ffe0a0']];
 
@@ -113,8 +115,9 @@ const LIGHTS: { x: number; y: number; d: number; r: number; c: 0 | 1; ry: number
   // the Eiffel Tower (gold), the London Eye (lavender), the Opera House (pearl sails, warm base)
   { x: LM.eiffel.x, y: 490, d: 0.25, r: 0.9, c: 1, ry: 618, rl: 130 },
   { x: LM.eye.x, y: LM.eye.y, d: 0.25, r: 1.2, c: 1, ry: 618, rl: 90 },
-  { x: LM.opera.x, y: 540, d: 0.25, r: 1.25, c: 1, ry: 0, rl: 0, tint: 'v' },
-  { x: LM.opera.x, y: 572, d: 0.25, r: 0.7, c: 1, ry: 0, rl: 0 },
+  { x: LM.opera.x, y: 536, d: 0.25, r: 1.35, c: 1, ry: 0, rl: 0 },
+  { x: LM.opera.x - 40, y: 566, d: 0.25, r: 0.8, c: 1, ry: 0, rl: 0 },
+  { x: LM.opera.x + 60, y: 568, d: 0.25, r: 0.7, c: 1, ry: 0, rl: 0 },
   { x: LM.opera.x - 70, y: 594, d: 0.25, r: 0.4, c: 1, ry: 616, rl: 60 },
   { x: LM.opera.x + 10, y: 593, d: 0.25, r: 0.45, c: 1, ry: 616, rl: 64 },
   { x: LM.opera.x + 90, y: 592, d: 0.25, r: 0.4, c: 1, ry: 616, rl: 56 },
@@ -973,8 +976,8 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       {
         const ox2 = sx(LM.opera.x, 0.25);
         const oy2 = sy(552, 0.25);
-        ctx.globalAlpha = (spotHot('opera') ? 0.6 : 0.34) + Math.sin(T * 0.6) * 0.04;
-        ctx.drawImage(haloViolet, ox2 - 110 * sc, oy2 - 50 * sc, 220 * sc, 100 * sc);
+        ctx.globalAlpha = spotHot('opera') ? 0.5 : 0.3;
+        ctx.drawImage(halo, ox2 - 130 * sc, oy2 - 50 * sc, 260 * sc, 100 * sc);
       }
       // Colosseum: warm light breathing slowly through the arcades, brighter on hover
       {
@@ -1610,7 +1613,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         const coats = ['#ff8a5c', '#7a5ae0', '#2fb0a0', '#e0407a', '#ffd27a', '#3a62c8'];
         const skins = ['#efcaa8', '#d6a07a', '#c88a64', '#f2d0b2'];
         // the city waterfront street: pedestrians appear from behind the Opera House podium
-        const clipX = sx(LM.opera.x0 + 214, 0.25);
+        const clipX = sx(LM.opera.right, 0.25);
         ctx.save();
         ctx.beginPath();
         ctx.rect(clipX, 0, vw, vh);
@@ -1859,7 +1862,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       ptr.sx = e.clientX - b.left;
       ptr.sy = e.clientY - b.top;
       ptr.over = true;
-      if (e.pointerType === 'mouse') {
+      if (POINTER_PARALLAX && e.pointerType === 'mouse') {
         ptr.tx = (ptr.sx / b.width) * 2 - 1;
         ptr.ty = (ptr.sy / b.height) * 2 - 1;
       }

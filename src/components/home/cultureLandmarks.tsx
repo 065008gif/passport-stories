@@ -22,7 +22,7 @@ function rnd(seed: number) {
 export const LM = {
   eye: { x: 1158, y: 460, r: 100, caps: 40 },
   eiffel: { x: 1576, base: 600, top: 304, w: 56 },
-  opera: { x: 1392, x0: 1310, base: 586, s: 1.14 },
+  opera: { x: 1382, base: 578, k: 0.3, right: 1530 },
   village: {
     chalets: [
       [416, 594, 44],
@@ -132,6 +132,24 @@ export function LandmarkDefs() {
         <stop offset="0" stopColor="#f6d49a" />
         <stop offset=".6" stopColor="#d8a868" />
         <stop offset="1" stopColor="#8a6a5a" />
+      </linearGradient>
+      <linearGradient id="op-sail-lit" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#fffaf0" />
+        <stop offset=".45" stopColor="#fbe6cc" />
+        <stop offset="1" stopColor="#efc89e" />
+      </linearGradient>
+      <linearGradient id="op-sail-shade" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#f2d8bc" />
+        <stop offset="1" stopColor="#c89a78" />
+      </linearGradient>
+      <linearGradient id="op-glass" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#ffd88a" />
+        <stop offset="1" stopColor="#c8782e" />
+      </linearGradient>
+      <linearGradient id="op-podium" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#d8a872" />
+        <stop offset=".6" stopColor="#b07c50" />
+        <stop offset="1" stopColor="#7a5236" />
       </linearGradient>
       <linearGradient id="lm-park" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor="#3a8a74" />
@@ -430,100 +448,114 @@ export function EiffelTower() {
 }
 
 /* ================================ OPERA HOUSE ================================ */
-/* a roof shell: two curved surfaces meeting at a ridge, ribbed like the real tiles, glazed underneath */
-type Sail = [dir: 1 | -1, fx: number, bw: number, h: number, shade?: boolean];
-function SailShell({ s, ox, by }: { s: Sail; ox: number; by: number }) {
-  const [dir, rfx, bw, h, shade] = s;
-  const fx = ox + rfx;
-  const bx = fx + bw;
-  const ax = fx + bw * 0.12;
-  const ay = by - h;
-  const mx = fx + bw * 0.62; // where the ridge between the two surfaces meets the podium
+/* Drawn in the coordinates of a reference night photograph (podium top at y 515, shells from x 280 to 1110)
+   and placed in the scene by one transform. Each sail is two curved faces meeting at a ridge; the lit face
+   is floodlit warm ivory, the other in softer shadow, both lined with the chevron tile ribs. */
+type Pt = [number, number];
+type Face = { pts: Pt[]; apex: Pt; base: [Pt, Pt]; lit: boolean };
+const OPERA_FACES: Face[] = [
+  // the low sail on the left, pointing out over the water
+  { pts: [[282, 365], [330, 364], [380, 369], [418, 378], [398, 412], [372, 446], [346, 478], [322, 436], [300, 398]], apex: [282, 365], base: [[418, 378], [346, 478]], lit: true },
+  { pts: [[418, 378], [424, 430], [434, 498], [346, 478], [372, 446], [398, 412]], apex: [418, 378], base: [[434, 498], [346, 478]], lit: false },
+  // the second sail
+  { pts: [[405, 315], [452, 321], [500, 334], [532, 346], [508, 402], [484, 456], [462, 506], [440, 448], [420, 380]], apex: [405, 315], base: [[532, 346], [462, 506]], lit: true },
+  { pts: [[532, 346], [544, 420], [556, 514], [462, 506], [484, 456], [508, 402]], apex: [532, 346], base: [[556, 514], [462, 506]], lit: false },
+  // the tallest sail
+  { pts: [[496, 238], [562, 268], [622, 318], [672, 366], [722, 404], [684, 450], [640, 490], [592, 516], [560, 440], [532, 346]], apex: [496, 238], base: [[722, 404], [592, 516]], lit: true },
+  { pts: [[722, 404], [722, 500], [592, 516], [640, 490], [684, 450]], apex: [722, 404], base: [[722, 500], [592, 516]], lit: false },
+  // the great sail that turns back toward the land
+  { pts: [[722, 404], [792, 376], [860, 366], [926, 370], [906, 412], [880, 458], [856, 516], [784, 506], [722, 500]], apex: [926, 370], base: [[722, 404], [856, 516]], lit: true },
+  { pts: [[722, 404], [784, 506], [722, 500]], apex: [722, 404], base: [[784, 506], [722, 500]], lit: false },
+  // the restaurant sails at the far end
+  { pts: [[866, 437], [910, 440], [950, 462], [968, 528], [930, 510], [896, 480]], apex: [866, 437], base: [[950, 462], [968, 528]], lit: true },
+  { pts: [[950, 462], [1000, 441], [1060, 433], [1110, 432], [1082, 460], [1040, 496], [992, 530], [968, 528]], apex: [1110, 432], base: [[950, 462], [992, 530]], lit: true },
+];
+
+function OperaArt({ people = true }: { people?: boolean }) {
   const f = (n: number) => n.toFixed(1);
-  const lit = `M${f(fx)},${by} Q${f(fx - bw * 0.08)},${f(by - h * 0.62)} ${f(ax)},${f(ay)} Q${f(ax + bw * 0.3)},${f(by - h * 0.45)} ${f(mx)},${by} Q${f(fx + bw * 0.32)},${f(by - h * 0.13)} ${f(fx)},${by} Z`;
-  const dark = `M${f(ax)},${f(ay)} C${f(ax + bw * 0.5)},${f(ay + h * 0.04)} ${f(bx - bw * 0.03)},${f(by - h * 0.46)} ${f(bx)},${by} L${f(mx)},${by} Q${f(ax + bw * 0.3)},${f(by - h * 0.45)} ${f(ax)},${f(ay)} Z`;
-  const ribsL = [0.18, 0.34, 0.5, 0.66, 0.82].map((t) => `M${f(ax + bw * 0.03 * t)},${f(ay + h * 0.06)} Q${f(fx + (mx - fx) * t - bw * 0.06)},${f(by - h * 0.42)} ${f(fx + (mx - fx) * t)},${f(by - h * 0.13 * Math.sin(Math.PI * t))}`).join(' ');
-  const ribsD = [0.25, 0.5, 0.75].map((t) => `M${f(ax + bw * 0.05)},${f(ay + h * 0.05)} Q${f(mx + (bx - mx) * t + bw * 0.06)},${f(by - h * 0.5)} ${f(mx + (bx - mx) * t)},${by}`).join(' ');
-  const glass = `M${f(fx + bw * 0.04)},${by} Q${f(fx + bw * 0.32)},${f(by - h * 0.13)} ${f(mx - bw * 0.02)},${by} Z`;
-  const flip = dir === -1 ? `translate(${f(2 * fx + bw)} 0) scale(-1 1)` : undefined;
+  const path = (pts: Pt[]) => `M${pts.map(([x, y]) => `${f(x)},${f(y)}`).join(' L')} Z`;
+  const lerp = (a: Pt, b: Pt, t: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
   return (
-    <g transform={flip}>
-      <path d={dark} fill={shade ? '#8e94cc' : 'url(#lm-sail-shade)'} />
-      <path d={ribsD} fill="none" stroke="#7c84c0" strokeWidth=".5" opacity=".8" />
-      <path d={lit} fill={shade ? 'url(#lm-sail-shade)' : 'url(#lm-sail)'} />
-      <path d={ribsL} fill="none" stroke="#c9c0e2" strokeWidth=".45" opacity=".9" />
-      <path d={glass} fill="url(#lm-glass)" />
-      <ellipse cx={f((fx + bx) / 2)} cy={by - 0.6} rx={f(bw * 0.52)} ry={f(Math.max(1.2, h * 0.05))} fill="#3a2a5a" opacity=".28" />
-      {[0.25, 0.45, 0.65].map((t) => (
-        <path key={t} d={`M${f(fx + bw * 0.04 + (mx - fx) * t)},${by} l0,${f(-h * 0.1 * Math.sin(Math.PI * t) - 0.5)}`} stroke="#7a4a2a" strokeWidth=".4" />
+    <g>
+      {/* glowing glass beneath the shells */}
+      <path d="M262,470 L340,470 L440,500 L560,512 L720,504 L860,512 L960,524 L1106,440 L1112,532 L262,520 Z" fill="url(#op-glass)" />
+      {Array.from({ length: 40 }, (_, k) => (
+        <path key={k} d={`M${270 + k * 21},520 l0,-22`} stroke="#6a3a1a" strokeWidth="1.4" opacity=".45" />
       ))}
-      <path d={`M${f(fx)},${by} Q${f(fx - bw * 0.08)},${f(by - h * 0.62)} ${f(ax)},${f(ay)}`} fill="none" stroke="#ffffff" strokeWidth="1.1" />
-      <path d={`M${f(ax)},${f(ay)} Q${f(ax + bw * 0.3)},${f(by - h * 0.45)} ${f(mx)},${by}`} fill="none" stroke="#f4eefc" strokeWidth=".6" opacity=".8" />
-    </g>
-  );
-}
-
-const SAILS_BACK: Sail[] = [
-  [1, 60, 34, 36],
-  [1, 82, 46, 56],
-  [1, 108, 60, 78],
-  [-1, 156, 30, 42, true],
-];
-const SAILS_FRONT: Sail[] = [
-  [1, -40, 20, 15],
-  [-1, -24, 14, 10, true],
-  [1, -4, 30, 27],
-  [1, 14, 40, 44],
-  [1, 36, 50, 60],
-  [-1, 76, 26, 31, true],
-];
-
-export function OperaHouse() {
-  const { x0: ox, base: by } = LM.opera;
-  return (
-    <g data-spot="opera" className="cw-spot" transform={`translate(${LM.opera.x} ${by}) scale(${LM.opera.s}) translate(${-LM.opera.x} ${-by})`}>
-      {/* Bennelong Point: the quay wall in the water, the podium, its broad steps and the lights along it */}
-      <path d={`M${ox - 66},${by + 8} L${ox + 176},${by + 4} L${ox + 190},${by + 26} L${ox - 62},${by + 28} Z`} fill="url(#lm-quay)" />
-      <path d={`M${ox - 66},${by + 8} L${ox + 176},${by + 4}`} stroke="#efe4ff" strokeWidth=".9" opacity=".7" />
-      <path d={`M${ox - 56},${by + 2} L${ox + 160},${by - 2} L${ox + 176},${by + 12} L${ox - 52},${by + 14} Z`} fill="url(#lm-podium)" />
-      <path d={`M${ox - 56},${by + 2} L${ox + 160},${by - 2}`} stroke="#fff2d0" strokeWidth="1.2" />
-      {Array.from({ length: 6 }, (_, k) => (
-        <path key={k} d={`M${ox + 160 + k * 2.6},${by - 1 + k * 2.2} L${ox + 124 - k * 1.5},${by + k * 2.2}`} stroke="#fff0d6" strokeWidth=".7" opacity=".75" />
+      {/* the podium: sandstone walls with rows of lit windows, steps down to the right, the quay below */}
+      <path d="M240,514 L996,514 L1180,552 L1180,578 L240,578 Z" fill="url(#op-podium)" />
+      <path d="M240,514 L996,514" stroke="#ffe2b0" strokeWidth="2.4" />
+      {Array.from({ length: 12 }, (_, k) => (
+        <path key={k} d={`M${996 + k * 15},${514 + k * 3.2} L${1180},${514 + k * 3.2 + 4}`} stroke="#f2d0a0" strokeWidth="1.3" opacity=".55" />
       ))}
-      {Array.from({ length: 24 }, (_, k) => (
-        <rect key={k} x={ox - 46 + k * 7.6} y={by + 6 - k * 0.12} width="3" height="3.4" rx=".6" fill={k % 3 ? '#ffd88a' : '#ffefc0'} />
+      <rect x="240" y="536" width="760" height="5" fill="#7a5034" opacity=".6" />
+      {Array.from({ length: 46 }, (_, k) => (
+        <rect key={k} x={256 + k * 16.4} y={556} width="7" height="9" rx="1" fill={k % 5 === 2 ? '#fff4d0' : '#ffc860'} opacity={k % 7 === 3 ? 0.4 : 0.95} />
       ))}
       {Array.from({ length: 20 }, (_, k) => (
-        <circle key={k} cx={ox - 60 + k * 12} cy={by + 18 - k * 0.2} r=".8" fill="#fff0c4" />
+        <rect key={k} x={300 + k * 36} y={522} width="18" height="7" fill="#ffd27a" opacity=".85" />
       ))}
-      {/* the Concert Hall shells behind, the Joan Sutherland Theatre in front, the restaurant at the point */}
-      {SAILS_BACK.map((s, i) => (
-        <SailShell key={`b${i}`} s={s} ox={ox} by={by - 5} />
+      <path d="M220,578 L1180,578 L1180,600 L220,600 Z" fill="#3a2a40" />
+      <path d="M220,578 L1180,578" stroke="#c8a070" strokeWidth="2" />
+      {Array.from({ length: 48 }, (_, k) => (
+        <circle key={k} cx={230 + k * 20} cy={590} r="2.4" fill="#ffe2a0" />
       ))}
-      {SAILS_FRONT.map((s, i) => (
-        <SailShell key={`f${i}`} s={s} ox={ox} by={by} />
-      ))}
-      <Person x={ox + 140} y={by + 3} h={9.5} l={LOOKS.sydney} pose="walk" />
-      <Person x={ox + 150} y={by + 6} h={9} l={LOOKS.visitorB} />
-      <Person x={ox - 30} y={by + 4} h={9} l={LOOKS.visitorC} pose="point" facing={-1} />
-      <Person x={ox - 20} y={by + 4} h={8.5} l={LOOKS.londonerCoat} />
+      {/* the sails */}
+      {OPERA_FACES.map((fc, i) => {
+        const [b0, b1] = fc.base;
+        const ribs = Array.from({ length: 9 }, (_, k) => {
+          const p = lerp(b0, b1, (k + 1) / 10);
+          return `M${f(fc.apex[0])},${f(fc.apex[1])} L${f(p[0])},${f(p[1])}`;
+        }).join(' ');
+        const rows = Array.from({ length: 7 }, (_, k) => {
+          const t = (k + 1) / 8;
+          const a = lerp(fc.apex, b0, t);
+          const b = lerp(fc.apex, b1, t);
+          return `M${f(a[0])},${f(a[1])} L${f(b[0])},${f(b[1])}`;
+        }).join(' ');
+        return (
+          <g key={i}>
+            <path d={path(fc.pts)} fill={fc.lit ? 'url(#op-sail-lit)' : 'url(#op-sail-shade)'} />
+            <path d={ribs} stroke={fc.lit ? '#d8b490' : '#b48a68'} strokeWidth="1.1" opacity=".55" />
+            <path d={rows} stroke={fc.lit ? '#e0c09c' : '#b48a68'} strokeWidth=".8" opacity=".45" />
+            <path d={path(fc.pts)} fill="none" stroke={fc.lit ? '#fff8ec' : '#e8c8a0'} strokeWidth={fc.lit ? 2.6 : 1.6} strokeLinejoin="round" />
+          </g>
+        );
+      })}
+      {/* the deep shadow where the sails overlap */}
+      <path d="M418,378 L432,400 L434,498 L420,496 Z M532,346 L546,372 L556,514 L540,512 Z M722,404 L736,430 L722,500 Z" fill="#7a4a3a" opacity=".35" />
+      {people && (
+        <g transform="translate(0 0)">
+          <Person x={300} y={578} h={34} l={LOOKS.sydney} pose="walk" />
+          <Person x={330} y={578} h={32} l={LOOKS.visitorB} />
+          <Person x={1120} y={560} h={32} l={LOOKS.visitorC} pose="point" facing={-1} />
+          <Person x={1150} y={566} h={30} l={LOOKS.londonerCoat} pose="walk" />
+        </g>
+      )}
     </g>
   );
 }
 
-/* the Opera House mirrored in the lake */
+const operaTransform = () => `translate(${LM.opera.x} ${LM.opera.base}) scale(${LM.opera.k}) translate(-690 -515)`;
+
+export function OperaHouse() {
+  return (
+    <g data-spot="opera" className="cw-spot">
+      <g transform={operaTransform()}>
+        <OperaArt />
+      </g>
+    </g>
+  );
+}
+
+/* the Opera House, the London Eye and the Eiffel Tower mirrored in the lake */
 export function OperaReflection() {
-  const { x0: ox, base: by, x: cx, s: k } = LM.opera;
   const E = LM.eye;
   const mirror = 606 * 2 + 18;
   return (
     <g>
-      {/* the Opera House */}
-      <g opacity=".32" transform={`translate(0 ${mirror}) scale(1 -1) translate(${cx} ${by}) scale(${k}) translate(${-cx} ${-by})`}>
-        <path d={`M${ox - 56},${by + 2} L${ox + 160},${by - 2} L${ox + 176},${by + 12} L${ox - 52},${by + 14} Z`} fill="#e8c8a0" />
-        {[...SAILS_BACK, ...SAILS_FRONT].map((s, i) => (
-          <SailShell key={i} s={s} ox={ox} by={by} />
-        ))}
+      <g opacity=".36" transform={`translate(0 ${mirror}) scale(1 -1) ${operaTransform()}`}>
+        <OperaArt people={false} />
       </g>
       {/* the London Eye */}
       <g opacity=".2" transform={`translate(0 ${mirror}) scale(1 -1)`}>
