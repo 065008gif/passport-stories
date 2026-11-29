@@ -1084,14 +1084,19 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           const py = dx;
           const g = ctx.createLinearGradient(bx, by, tx, ty);
           g.addColorStop(0, c0);
-          g.addColorStop(1, c1);
+          g.addColorStop(0.6, c1);
+          g.addColorStop(1, '#ffe6f4');
           ctx.fillStyle = g;
           ctx.beginPath();
           ctx.moveTo(bx, by);
           ctx.bezierCurveTo(bx + px * w + dx * len * 0.3, by + py * w + dy * len * 0.3, tx + px * w * 0.5 - dx * len * 0.18, ty + py * w * 0.5 - dy * len * 0.18, tx, ty);
           ctx.bezierCurveTo(tx - px * w * 0.5 - dx * len * 0.18, ty - py * w * 0.5 - dy * len * 0.18, bx - px * w + dx * len * 0.3, by - py * w + dy * len * 0.3, bx, by);
           ctx.fill();
-          ctx.strokeStyle = 'rgba(255,240,250,0.45)';
+          // the petal's edge, lit from within
+          ctx.strokeStyle = 'rgba(255,236,248,0.85)';
+          ctx.lineWidth = 0.55;
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,240,250,0.55)';
           ctx.lineWidth = 0.35;
           ctx.beginPath();
           ctx.moveTo(bx + dx * len * 0.15, by + dy * len * 0.15);
@@ -1100,26 +1105,27 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         };
         const pad = (cx: number, cy: number, rx: number, ry: number, notch: number, shade: number) => {
           const g = ctx.createLinearGradient(cx, cy - ry, cx, cy + ry);
-          g.addColorStop(0, shade > 0 ? '#3fae6e' : '#2f9460');
-          g.addColorStop(1, '#14513a');
+          g.addColorStop(0, shade > 0 ? '#5ee09a' : '#46c884');
+          g.addColorStop(0.55, '#24a064');
+          g.addColorStop(1, '#0f5a3c');
           ctx.fillStyle = g;
           ctx.beginPath();
           ctx.moveTo(cx, cy);
           ctx.ellipse(cx, cy, rx, ry, 0, notch + 0.22, notch - 0.22 + Math.PI * 2);
           ctx.closePath();
           ctx.fill();
-          ctx.strokeStyle = 'rgba(160,240,190,0.45)';
-          ctx.lineWidth = 0.45;
-          for (let k = 0; k < 11; k++) {
-            const a = notch + 0.35 + (k / 10) * (Math.PI * 2 - 0.7);
+          ctx.strokeStyle = 'rgba(200,255,220,0.65)';
+          ctx.lineWidth = 0.5;
+          for (let k = 0; k < 13; k++) {
+            const a = notch + 0.35 + (k / 12) * (Math.PI * 2 - 0.7);
             ctx.beginPath();
             ctx.moveTo(cx, cy);
             ctx.quadraticCurveTo(cx + Math.cos(a) * rx * 0.5, cy + Math.sin(a) * ry * 0.6, cx + Math.cos(a) * rx * 0.92, cy + Math.sin(a) * ry * 0.92);
             ctx.stroke();
           }
           // a moonlit rim on the far edge, slightly curled
-          ctx.strokeStyle = 'rgba(210,255,230,0.7)';
-          ctx.lineWidth = 0.8;
+          ctx.strokeStyle = 'rgba(230,255,240,0.9)';
+          ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.ellipse(cx, cy, rx, ry, 0, Math.PI * 1.05, Math.PI * 1.95);
           ctx.stroke();
@@ -1128,40 +1134,62 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           ctx.ellipse(cx, cy + 0.6, rx, ry, 0, Math.PI * 0.1, Math.PI * 0.9);
           ctx.stroke();
         };
-        const lotus = (r: () => number, hot: boolean) => {
-          pad(-4, 3, 22, 6.5, Math.PI * (0.2 + r() * 0.3), 1);
-          // a warm glow in the heart
+        const lotus = (r: () => number, hot: boolean, pi = 0) => {
+          pad(-5, 4, 24, 7, Math.PI * (0.2 + r() * 0.3), 1);
+          // palettes: rose, orchid, blush
+          const pal = [
+            ['#d81a6e', '#ff6fb4'],
+            ['#8a34e0', '#c98cff'],
+            ['#f2457e', '#ffaacb'],
+          ][pi % 3];
+          r();
+          const [deep, mid] = pal;
+          const tw = (r() - 0.5) * 0.14;
+          // outer open petals, resting on the pad
+          [-1.62, -1.3, 1.3, 1.62].forEach((a) => petal(0, 0, a + tw, 16, 5, deep, mid));
+          // the back ring
+          [-1.0, -0.66, -0.3, 0.3, 0.66, 1.0].forEach((a) => petal(0, -2, a + tw, 17, 4.8, deep, mid));
+          // a warm golden glow in the heart
           ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = hot ? 0.75 : 0.5;
-          ctx.drawImage(halo, -14, -24, 28, 28);
+          ctx.globalAlpha = hot ? 1 : 0.85;
+          ctx.drawImage(halo, -15, -26, 30, 30);
           ctx.globalCompositeOperation = 'source-over';
           ctx.globalAlpha = 1;
-          const lav = r() < 0.5;
-          const deep = lav ? '#a86ae0' : '#d9488c';
-          const mid = lav ? '#d6b6ff' : '#ff8ac0';
-          const tip = '#fff0f8';
-          // back petals, outer open ring, middle ring, inner cup, seed pod, front petals
-          const tw = (r() - 0.5) * 0.12;
-          [-1.15, -0.62, 0.62, 1.15].forEach((a) => petal(0, -2, a * 0.95 + tw, 13, 4.6, deep, mid));
-          [-1.45, 1.45, -1.0, 1.0].forEach((a) => petal(0, -1, a + tw, 15, 4.4, deep, tip));
-          [-0.55, -0.2, 0.2, 0.55].forEach((a) => petal(0, -2, a + tw, 16, 4.2, mid, tip));
-          ctx.fillStyle = '#ffd24a';
-          ctx.beginPath();
-          ctx.ellipse(0, -9, 3.6, 1.6, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#c89a2a';
-          for (let k = 0; k < 5; k++) {
+          // inner cup, seed pod with stamens, then the front petals curling over it
+          [-0.4, -0.12, 0.12, 0.4].forEach((a) => petal(0, -3, a + tw, 15, 4.2, mid, '#fff2fa'));
+          ctx.fillStyle = '#ffe68a';
+          for (let k = 0; k < 14; k++) {
+            const a2 = (k / 14) * Math.PI * 2;
             ctx.beginPath();
-            ctx.arc(-2 + k, -9.2 + (k % 2) * 0.5, 0.35, 0, Math.PI * 2);
+            ctx.arc(Math.cos(a2) * 4.4, -10 + Math.sin(a2) * 1.6, 0.55, 0, Math.PI * 2);
             ctx.fill();
           }
-          [-0.32, 0.05, 0.38].forEach((a) => petal(0, 0, a + tw, 12, 4.6, deep, tip));
-          [-1.25, 1.25].forEach((a) => petal(0, 1, a * 1.08 + tw, 14, 4.2, mid, tip));
+          const pod = ctx.createRadialGradient(0, -10.5, 0.3, 0, -10, 3.8);
+          pod.addColorStop(0, '#fff6c0');
+          pod.addColorStop(1, '#f2b82a');
+          ctx.fillStyle = pod;
+          ctx.beginPath();
+          ctx.ellipse(0, -10, 3.6, 1.7, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#b8801a';
+          for (let k = 0; k < 6; k++) {
+            ctx.beginPath();
+            ctx.arc(-2.2 + k * 0.9, -10.2 + (k % 2) * 0.5, 0.33, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          [-0.5, -0.18, 0.18, 0.5].forEach((a) => petal(0, 1, a + tw, 13, 5, deep, mid));
+          [-1.2, 1.2].forEach((a) => petal(0, 2, a * 1.05 + tw, 15, 4.6, mid, '#fff0f8'));
         };
         const lily = (r: () => number) => {
           pad(10, 4, 14, 4.2, Math.PI * (1.2 + r() * 0.3), -1);
           pad(-3, 2, 22, 6.6, Math.PI * (0.15 + r() * 0.4), 1);
-          const pinkTip = r() < 0.6 ? '#ffc8de' : '#fff2e0';
+          const warm = r() < 0.5;
+          const pinkTip = warm ? '#ffb0d2' : '#ffd6a8';
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.7;
+          ctx.drawImage(halo, -13, -18, 26, 22);
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.globalAlpha = 1;
           // an open star of narrow petals, seen from above at a low angle
           const ring = (n: number, len: number, w: number, lift: number, off: number, c0: string, c1: string) => {
             const order = Array.from({ length: n }, (_, k) => k).sort((a, b) => Math.sin(((a + off) / n) * Math.PI * 2) - Math.sin(((b + off) / n) * Math.PI * 2));
@@ -1172,12 +1200,12 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
               petal(0, -lift * 0.4, Math.atan2(ex, -ey), Math.hypot(ex, ey), w, c0, c1);
             }
           };
-          ring(11, 16, 3, 1.4, r(), '#efe2f0', pinkTip);
-          ring(9, 12, 2.8, 4.4, r() + 0.5, '#fff8f0', pinkTip);
-          ring(7, 8, 2.3, 7.2, r(), '#ffffff', '#fff2e6');
-          ctx.fillStyle = '#ffd24a';
+          ring(12, 17, 3.3, 1.4, r(), warm ? '#ff7ab4' : '#ffb070', pinkTip);
+          ring(10, 13, 3, 4.4, r() + 0.5, warm ? '#ffc0dc' : '#ffd2a0', '#fff4f8');
+          ring(7, 8.5, 2.5, 7.2, r(), '#ffffff', '#fff6ea');
+          ctx.fillStyle = '#ffe066';
           ctx.beginPath();
-          ctx.ellipse(0, -6.6, 3.2, 1.5, 0, 0, Math.PI * 2);
+          ctx.ellipse(0, -6.6, 3.4, 1.6, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = '#ffb02a';
           for (let k = 0; k < 6; k++) {
@@ -1192,16 +1220,24 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           const sway = reduce ? 0 : Math.sin(T * 0.7 + i) * 0.03;
           const px = sx(F.x, 1);
           const py = sy(F.y + bob, 1);
-          const k = sc * F.s;
-          // ripples spreading from the flower
+          const k = sc * F.s * 1.3;
+          const pulse = 0.85 + 0.15 * Math.sin(T * 1.3 + i * 2);
           ctx.globalCompositeOperation = 'lighter';
-          ctx.strokeStyle = '#d8c8ff';
-          ctx.lineWidth = 0.8;
-          for (let r = 0; r < 2; r++) {
-            const ph = (T * 0.22 + r / 2 + i * 0.27) % 1;
-            ctx.globalAlpha = 0.3 * (1 - ph);
+          // a faint magical glow on the water around the flower, and a golden trail of reflected light
+          ctx.globalAlpha = 0.45 * pulse;
+          ctx.drawImage(pinkBloom, px - 42 * k, py - 20 * k, 84 * k, 40 * k);
+          ctx.globalAlpha = 0.5 * pulse;
+          ctx.drawImage(halo, px - 9 * k, py + 2 * k, 18 * k, 46 * k);
+          ctx.globalAlpha = 0.35 * pulse;
+          ctx.drawImage(halo, px - 26 * k, py - 4 * k, 52 * k, 14 * k);
+          // ripples spreading from the flower, in rose and gold
+          ctx.lineWidth = 0.9;
+          for (let r = 0; r < 3; r++) {
+            const ph = (T * 0.22 + r / 3 + i * 0.27) % 1;
+            ctx.strokeStyle = r % 2 ? '#ffd890' : '#ff9ad0';
+            ctx.globalAlpha = 0.42 * (1 - ph);
             ctx.beginPath();
-            ctx.ellipse(px, py + 3 * k, (24 + ph * 26) * k, (6 + ph * 6) * k, 0, 0, Math.PI * 2);
+            ctx.ellipse(px, py + 3 * k, (24 + ph * 30) * k, (6 + ph * 7) * k, 0, 0, Math.PI * 2);
             ctx.stroke();
           }
           ctx.globalCompositeOperation = 'source-over';
@@ -1209,8 +1245,8 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           ctx.save();
           ctx.translate(px, py + 10 * k);
           ctx.scale(k, -k * 0.5);
-          ctx.globalAlpha = 0.12;
-          if (F.kind === 'lotus') lotus(rr(F.seed), false);
+          ctx.globalAlpha = 0.24;
+          if (F.kind === 'lotus') lotus(rr(F.seed), false, i === 0 ? 0 : 1);
           else lily(rr(F.seed));
           ctx.restore();
           // the flower
@@ -1219,7 +1255,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           ctx.rotate(sway);
           ctx.scale(k, k);
           ctx.globalAlpha = 1;
-          if (F.kind === 'lotus') lotus(rr(F.seed), hotW);
+          if (F.kind === 'lotus') lotus(rr(F.seed), hotW, i === 0 ? 0 : 1);
           else lily(rr(F.seed));
           ctx.restore();
         });
