@@ -97,6 +97,9 @@ const PATH = (phone: boolean, visW: number, visH: number): Shot[] => {
 };
 /** the journey uses the scroll up to here; then the camera lifts into the sky as the globe section rises */
 const CLOSE_AT = 0.66;
+/** The scroll journey through the world (camera, travel titles, sky lift into the globe). Off: the hero is one
+ *  still panorama and the page simply scrolls on to the next section. Set true to bring the journey back. */
+const SCROLL_STORY = false;
 /** Test: aurora curtains over the mountains, merging into the night sky. Set false to remove. */
 const AURORA = true;
 /** The mountain now stands on the left (peak moved from x 1602 to 400); the aurora moves with it, unchanged. */
@@ -471,6 +474,8 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
     const petals: Petal[] = [];
     const addPetal = (x: number, y: number, d: number, kick = 0, blur = false) => {
       if (petals.length > 520) return;
+      // keep new petals to the tree's side of the mountain
+      if (y < 618 && x > 150 + (618 - y) * 0.62) x = 150 + (618 - y) * 0.62 - Math.random() * 120;
       petals.push({
         x,
         y,
@@ -886,7 +891,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       // scroll progress, eased with a frame-rate independent spring
       const r = el.getBoundingClientRect();
       const run = Math.max(1, el.offsetHeight - st.offsetHeight);
-      const P = clamp(-r.top / run);
+      const P = SCROLL_STORY ? clamp(-r.top / run) : 0;
       if (Ps < 0 || reduce) Ps = P;
       else Ps += (P - Ps) * (1 - Math.exp(-dt * 10));
       const speed = Math.abs(P - lastP) / Math.max(dt, 0.001);
@@ -1076,7 +1081,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           fwT = volley > 1 ? 3.6 + Math.random() * 2 : 1.6 + Math.random() * 1.8;
           for (let v = 0; v < volley; v++) {
             const tx = rand(LM.opera.x - 70, 1840);
-            rockets.push({ x: tx + rand(-12, 12), y: 590, tx, ty: rand(290, 410), t: -v * 0.25, kind: (Math.random() * 4) | 0, pal: (Math.random() * FW_PAL.length) | 0 });
+            rockets.push({ x: tx + rand(-12, 12), y: 590, tx, ty: rand(120, 230), t: -v * 0.25, kind: (Math.random() * 4) | 0, pal: (Math.random() * FW_PAL.length) | 0 });
           }
         }
       }
@@ -1163,8 +1168,8 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           const py = dx;
           const g = ctx.createLinearGradient(bx, by, tx, ty);
           g.addColorStop(0, c0);
-          g.addColorStop(0.6, c1);
-          g.addColorStop(1, '#ffe6f4');
+          g.addColorStop(0.55, c1);
+          g.addColorStop(1, c1 === '#fff2fa' || c1 === '#fff0f8' ? '#ffb8ec' : c1);
           ctx.fillStyle = g;
           ctx.beginPath();
           ctx.moveTo(bx, by);
@@ -1172,8 +1177,8 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           ctx.bezierCurveTo(tx - px * w * 0.5 - dx * len * 0.18, ty - py * w * 0.5 - dy * len * 0.18, bx - px * w + dx * len * 0.3, by - py * w + dy * len * 0.3, bx, by);
           ctx.fill();
           // the petal's edge, lit from within
-          ctx.strokeStyle = 'rgba(255,236,248,0.85)';
-          ctx.lineWidth = 0.55;
+          ctx.strokeStyle = 'rgba(255,200,250,0.95)';
+          ctx.lineWidth = 0.75;
           ctx.stroke();
           ctx.strokeStyle = 'rgba(255,240,250,0.55)';
           ctx.lineWidth = 0.35;
@@ -1184,8 +1189,8 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         };
         const pad = (cx: number, cy: number, rx: number, ry: number, notch: number, shade: number) => {
           const g = ctx.createLinearGradient(cx, cy - ry, cx, cy + ry);
-          g.addColorStop(0, shade > 0 ? '#5ee09a' : '#46c884');
-          g.addColorStop(0.55, '#24a064');
+          g.addColorStop(0, shade > 0 ? '#4cffaa' : '#2cf08c');
+          g.addColorStop(0.55, '#14b46a');
           g.addColorStop(1, '#0f5a3c');
           ctx.fillStyle = g;
           ctx.beginPath();
@@ -1217,9 +1222,9 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           pad(-5, 4, 24, 7, Math.PI * (0.2 + r() * 0.3), 1);
           // palettes: rose, orchid, blush
           const pal = [
-            ['#d81a6e', '#ff6fb4'],
-            ['#8a34e0', '#c98cff'],
-            ['#f2457e', '#ffaacb'],
+            ['#ff0a84', '#ff52c4'],
+            ['#8a1aff', '#c46aff'],
+            ['#ff2a5a', '#ff8ab8'],
           ][pi % 3];
           r();
           const [deep, mid] = pal;
@@ -1230,12 +1235,13 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           [-1.0, -0.66, -0.3, 0.3, 0.66, 1.0].forEach((a) => petal(0, -2, a + tw, 17, 4.8, deep, mid));
           // a warm golden glow in the heart
           ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = hot ? 1 : 0.85;
-          ctx.drawImage(halo, -15, -26, 30, 30);
+          ctx.globalAlpha = 1;
+          ctx.drawImage(halo, -18, -30, 36, 36);
+          ctx.drawImage(starBig, -9, -19, 18, 18);
           ctx.globalCompositeOperation = 'source-over';
           ctx.globalAlpha = 1;
           // inner cup, seed pod with stamens, then the front petals curling over it
-          [-0.4, -0.12, 0.12, 0.4].forEach((a) => petal(0, -3, a + tw, 15, 4.2, mid, '#fff2fa'));
+          [-0.4, -0.12, 0.12, 0.4].forEach((a) => petal(0, -3, a + tw, 15, 4.2, mid, '#ff9ae0'));
           ctx.fillStyle = '#ffe68a';
           for (let k = 0; k < 14; k++) {
             const a2 = (k / 14) * Math.PI * 2;
@@ -1257,13 +1263,13 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
             ctx.fill();
           }
           [-0.5, -0.18, 0.18, 0.5].forEach((a) => petal(0, 1, a + tw, 13, 5, deep, mid));
-          [-1.2, 1.2].forEach((a) => petal(0, 2, a * 1.05 + tw, 15, 4.6, mid, '#fff0f8'));
+          [-1.2, 1.2].forEach((a) => petal(0, 2, a * 1.05 + tw, 15, 4.6, deep, mid));
         };
         const lily = (r: () => number) => {
           pad(10, 4, 14, 4.2, Math.PI * (1.2 + r() * 0.3), -1);
           pad(-3, 2, 22, 6.6, Math.PI * (0.15 + r() * 0.4), 1);
           const warm = r() < 0.5;
-          const pinkTip = warm ? '#ffb0d2' : '#ffd6a8';
+          const pinkTip = warm ? '#ff7ad0' : '#ffb84a';
           ctx.globalCompositeOperation = 'lighter';
           ctx.globalAlpha = 0.7;
           ctx.drawImage(halo, -13, -18, 26, 22);
@@ -1279,8 +1285,8 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
               petal(0, -lift * 0.4, Math.atan2(ex, -ey), Math.hypot(ex, ey), w, c0, c1);
             }
           };
-          ring(12, 17, 3.3, 1.4, r(), warm ? '#ff7ab4' : '#ffb070', pinkTip);
-          ring(10, 13, 3, 4.4, r() + 0.5, warm ? '#ffc0dc' : '#ffd2a0', '#fff4f8');
+          ring(12, 17, 3.3, 1.4, r(), warm ? '#ff2a9a' : '#ff7a1a', pinkTip);
+          ring(10, 13, 3, 4.4, r() + 0.5, warm ? '#ff8ad0' : '#ffc060', '#fff4f8');
           ring(7, 8.5, 2.5, 7.2, r(), '#ffffff', '#fff6ea');
           ctx.fillStyle = '#ffe066';
           ctx.beginPath();
@@ -1299,14 +1305,28 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           const sway = reduce ? 0 : Math.sin(T * 0.7 + i) * 0.03;
           const px = sx(F.x, 1);
           const py = sy(F.y + bob, 1);
-          const k = sc * F.s * 1.3;
+          const k = sc * F.s * 1.6;
           const pulse = 0.85 + 0.15 * Math.sin(T * 1.3 + i * 2);
           ctx.globalCompositeOperation = 'lighter';
           // a faint magical glow on the water around the flower, and a golden trail of reflected light
-          ctx.globalAlpha = 0.45 * pulse;
-          ctx.drawImage(pinkBloom, px - 42 * k, py - 20 * k, 84 * k, 40 * k);
-          ctx.globalAlpha = 0.5 * pulse;
-          ctx.drawImage(halo, px - 9 * k, py + 2 * k, 18 * k, 46 * k);
+          // a vivid coloured aura: rose, violet, or electric cyan for the lilies
+          const aura = F.kind === 'lotus' ? (i === 0 ? pinkBloom : haloViolet) : haloTeal;
+          ctx.globalAlpha = 0.95 * pulse;
+          ctx.drawImage(aura, px - 50 * k, py - 34 * k, 100 * k, 60 * k);
+          ctx.drawImage(aura, px - 30 * k, py - 30 * k, 60 * k, 42 * k);
+          ctx.globalAlpha = 0.6 * pulse;
+          ctx.drawImage(pinkBloom, px - 30 * k, py - 26 * k, 60 * k, 40 * k);
+          ctx.globalAlpha = 0.7 * pulse;
+          ctx.drawImage(halo, px - 10 * k, py + 2 * k, 20 * k, 52 * k);
+          // sparks circling the flower
+          for (let sp = 0; sp < 6; sp++) {
+            const ang = T * (0.6 + sp * 0.07) + sp * 1.05 + i;
+            const twk = Math.pow(Math.max(0, Math.sin(T * 3 + sp * 2.1 + i)), 3);
+            if (twk < 0.05) continue;
+            ctx.globalAlpha = twk;
+            const ss = (2.6 + (sp % 3)) * k;
+            ctx.drawImage(starDot, px + Math.cos(ang) * 26 * k - ss, py - 10 * k + Math.sin(ang) * 9 * k - ss, ss * 2, ss * 2);
+          }
           ctx.globalAlpha = 0.35 * pulse;
           ctx.drawImage(halo, px - 26 * k, py - 4 * k, 52 * k, 14 * k);
           // ripples spreading from the flower, in rose and gold
@@ -1361,7 +1381,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         } else if (B.kind === 'thai') {
           // a loop from the bridge to the lady with the red umbrella under the cherry tree and back
           const ph = reduce ? Math.PI * 0.6 : T * 0.04 + 0.6;
-          bx = 525 - ((1 - Math.cos(ph)) / 2) * 595;
+          bx = 500 - ((1 - Math.cos(ph)) / 2) * 560;
           dirNow = Math.sin(ph) >= 0 ? -1 : 1;
         }
         if (fa <= 0.01) continue;
@@ -1973,6 +1993,8 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
             pe.y = pe.land;
           }
           if (pe.x > 460) pe.life -= dt * 0.8;
+          // never over the mountain or the Swiss houses: a petal drifting in front of them fades away at once
+          if (pe.y < 618 && pe.x > 150 + (618 - pe.y) * 0.62 && pe.x < 660) pe.life -= dt * 6;
         }
         const x = sx(pe.x, pe.d);
         const y = sy(pe.y, pe.d);
@@ -2096,7 +2118,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
 
 
   return (
-    <section ref={root} className="culture-hero relative" aria-labelledby="hero-title">
+    <section ref={root} className={`culture-hero relative${SCROLL_STORY ? '' : ' culture-hero--still'}`} aria-labelledby="hero-title">
       <div ref={stage} className={`culture-stage ${revealed ? 'is-revealed' : ''}`}>
         <canvas ref={skyCv} aria-hidden className="culture-sky" />
         <svg ref={svg} className="culture-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label="An illustrated world at night: sky lanterns rising over a bridge, tea under glowing cherry blossoms, the Matterhorn under the stars above a misty alpine lake, a pagoda and a palace on the skyline.">
@@ -2134,6 +2156,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         <button
           type="button"
           className="culture-skip"
+          hidden={!SCROLL_STORY}
           onClick={() => {
             const h = root.current;
             if (h) window.scrollTo({ top: h.offsetTop + h.offsetHeight - window.innerHeight, behavior: 'smooth' });
