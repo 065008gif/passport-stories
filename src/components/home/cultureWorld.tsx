@@ -502,8 +502,8 @@ export default function CultureWorld() {
       <g id="cw-banks" data-depth="0.68">
         <g id="cw-bank-l">
         {/* ---- left bank: blossom tree and tea (Japan) ---- */}
-        <path d="M-300,656 L-60,650 Q200,632 360,662 Q450,698 500,760 Q534,820 548,870 Q556,910 562,960 L-300,960 Z" fill="url(#cw-ground-l)" />
-        <path d="M-300,658 L-60,652 Q200,634 360,664 Q450,700 500,762 Q534,822 548,872 Q556,912 562,960" fill="none" stroke="#b8f0c8" strokeWidth="2.5" opacity=".55" />
+        <path d="M-300,656 L-60,650 Q190,632 300,662 Q384,696 428,756 Q462,818 474,870 Q482,910 490,960 L-300,960 Z" fill="url(#cw-ground-l)" />
+        <path d="M-300,658 L-60,652 Q190,634 300,664 Q384,698 428,758 Q462,820 474,872 Q482,912 490,960" fill="none" stroke="#b8f0c8" strokeWidth="2.5" opacity=".55" />
         <g data-spot="blossom" className="cw-spot" transform="translate(-280 0)">
           {/* trunk and branches */}
           <path d="M262,830 C270,760 250,700 286,640 C300,612 296,580 300,548 L316,548 C318,590 322,620 312,650 C290,712 302,770 300,830 Z" fill="url(#cw-trunk)" />
@@ -574,7 +574,6 @@ export default function CultureWorld() {
           {[1158, 1196].map((x, k) => (
             <rect key={x} x={x} y={770 + k * 10} width="5" height={18 + k * 4} fill="#5a3a2a" />
           ))}
-          <Seated x={1194} y={772} h={48} g={G.herder} facing={1} cup />
           <rect x="1240" y="730" width="3" height="56" fill="#3a2a22" />
           <HangingLantern x={1252} y={744} r={6} i={2} string={8} color="#ffb03a" />
         </g>

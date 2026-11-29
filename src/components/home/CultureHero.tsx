@@ -130,7 +130,7 @@ const LIGHTS: { x: number; y: number; d: number; r: number; c: 0 | 1; ry: number
 
 /* warm pools of light on the ground: [x, y, depth, rx, ry] */
 const POOLS: [number, number, number, number, number][] = [
-  [200, 790, 0.68, 380, 100],
+  [140, 790, 0.68, 340, 100],
   [800, 840, 1, 190, 100],
   [1100, 772, 0.68, 100, 34],
   [800, 604, 0.42, 200, 44],
@@ -144,7 +144,7 @@ const POOLS: [number, number, number, number, number][] = [
 /* where the water shows, in world units (between the banks, around the path) */
 const WATER: [number, number][] = [
   [-300, 618], [1900, 618], [1900, 688], [1720, 690], [1560, 692], [1420, 696], [1340, 702], [1220, 712], [1150, 730], [1100, 760], [1080, 820], [1040, 862], [992, 888], [900, 820], [852, 772], [748, 772], [700, 820], [648, 858],
-  [600, 894], [560, 930], [548, 872], [534, 822], [500, 762], [450, 700], [360, 664], [200, 646], [-60, 652], [-300, 658],
+  [600, 894], [556, 930], [520, 960], [490, 960], [482, 910], [474, 870], [462, 818], [428, 756], [380, 698], [300, 662], [200, 646], [-60, 652], [-300, 658],
 ];
 
 export default function CultureHero({ onPick }: { onPick?: (slug: string) => void }) {
@@ -452,7 +452,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
     });
 
     const flies: Fly[] = Array.from({ length: reduce ? 0 : phone() ? 18 : 34 }, (_, i) => ({
-      x: i < 24 ? rand(1200, 1880) : rand(-20, 500),
+      x: i < 24 ? rand(1200, 1880) : rand(-20, 420),
       y: i < 24 ? rand(610, 900) : rand(600, 820),
       vx: rand(-8, 8),
       vy: rand(-6, 6),
@@ -1020,8 +1020,8 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       // the Swiss flag on its pole, fluttering
       {
         const fl = LM.village.flag;
-        const fw = 11;
-        const fh = 8;
+        const fw = 16;
+        const fh = 11.5;
         const wav = (u: number) => (reduce ? 0 : Math.sin(T * 4.2 - u * 5) * 1.3 * u + Math.sin(T * 7 - u * 9) * 0.35 * u);
         const P2 = (u: number, v: number) => [sx(fl.x + 0.8 + u * fw * (1 - Math.abs(wav(u)) * 0.02), 0.25), sy(fl.top + 1 + v * fh + wav(u), 0.25)] as const;
         ctx.globalAlpha = 1;
@@ -1229,7 +1229,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         puffT -= dt;
         if (puffT < 0) {
           puffT = 0.14;
-          puffs.push({ x: 284 + rand(-3, 3), y: 750, t: 0, d: 0.68, s: 1 }, { x: 1090 + rand(-2, 2), y: 748, t: 0, d: 0.68, s: 0.55 });
+          puffs.push({ x: 222 + rand(-3, 3), y: 750, t: 0, d: 0.68, s: 1 });
           if (Math.random() < 0.45) {
             const [cx2, cy2] = LM.village.chimneys[(Math.random() * LM.village.chimneys.length) | 0];
             puffs.push({ x: cx2 + rand(-1, 1), y: cy2 - 2, t: 0, d: 0.25, s: 0.36 });
