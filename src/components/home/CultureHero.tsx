@@ -173,7 +173,7 @@ const LIGHTS: { x: number; y: number; d: number; r: number; c: 0 | 1; ry: number
     [960, 862, 0.95],
   ] as const).map(([x, y, r]) => ({ x, y, d: 1, r, c: 1 as const, ry: 0, rl: 0 })),
   // a soft golden glow from the hearts of the two lotus flowers, reflected faintly
-  ...FLOWERS.filter((f) => f.kind === 'lotus').map((f) => ({ x: f.x, y: f.y - 8 * f.s, d: 1, r: f.s * 0.45, c: 1 as const, ry: f.y + 8 * f.s, rl: 16 * f.s })),
+  ...FLOWERS.filter((f) => f.kind === 'lotus').map((f) => ({ x: f.x, y: f.y - 8 * f.s, d: 1, r: f.s * 0.2, c: 1 as const, ry: f.y + 8 * f.s, rl: 16 * f.s })),
 ];
 
 /* warm pools of light on the ground: [x, y, depth, rx, ry] */
@@ -1238,9 +1238,10 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           [-1.0, -0.66, -0.3, 0.3, 0.66, 1.0].forEach((a) => petal(0, -2, a + tw, 17, 4.8, deep, mid));
           // a warm golden glow in the heart
           ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = 1;
-          ctx.drawImage(halo, -18, -30, 36, 36);
-          ctx.drawImage(starBig, -9, -19, 18, 18);
+          ctx.globalAlpha = 0.45;
+          ctx.drawImage(halo, -14, -26, 28, 28);
+          ctx.globalAlpha = 0.25;
+          ctx.drawImage(starBig, -6, -16, 12, 12);
           ctx.globalCompositeOperation = 'source-over';
           ctx.globalAlpha = 1;
           // inner cup, seed pod with stamens, then the front petals curling over it
@@ -1319,14 +1320,14 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           ctx.drawImage(aura, px - 30 * k, py - 30 * k, 60 * k, 42 * k);
           ctx.globalAlpha = 0.6 * pulse;
           ctx.drawImage(pinkBloom, px - 30 * k, py - 26 * k, 60 * k, 40 * k);
-          ctx.globalAlpha = 0.7 * pulse;
+          ctx.globalAlpha = 0.35 * pulse;
           ctx.drawImage(halo, px - 10 * k, py + 2 * k, 20 * k, 52 * k);
           // sparks circling the flower
           for (let sp = 0; sp < 6; sp++) {
             const ang = T * (0.6 + sp * 0.07) + sp * 1.05 + i;
             const twk = Math.pow(Math.max(0, Math.sin(T * 3 + sp * 2.1 + i)), 3);
             if (twk < 0.05) continue;
-            ctx.globalAlpha = twk;
+            ctx.globalAlpha = twk * 0.35;
             const ss = (2.6 + (sp % 3)) * k;
             ctx.drawImage(starDot, px + Math.cos(ang) * 26 * k - ss, py - 10 * k + Math.sin(ang) * 9 * k - ss, ss * 2, ss * 2);
           }
