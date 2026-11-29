@@ -166,8 +166,8 @@ export function LandmarkDefs() {
       <linearGradient id="lm-garden" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor="#2a9a82" />
         <stop offset=".3" stopColor="#1c6e66" />
-        <stop offset=".7" stopColor="#154650" />
-        <stop offset="1" stopColor="#0e2c3a" />
+        <stop offset=".7" stopColor="#1c6060" />
+        <stop offset="1" stopColor="#185656" />
       </linearGradient>
       <linearGradient id="lm-st-trunk" x1="0" y1="0" x2="1" y2="0">
         <stop offset="0" stopColor="#34266a" />
@@ -223,8 +223,8 @@ export function LandmarkDefs() {
       <linearGradient id="lm-bank-r" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor="#3a9a6e" />
         <stop offset=".35" stopColor="#24785a" />
-        <stop offset=".75" stopColor="#17504a" />
-        <stop offset="1" stopColor="#0e3038" />
+        <stop offset=".75" stopColor="#206a56" />
+        <stop offset="1" stopColor="#1a5a4c" />
       </linearGradient>
       <pattern id="lm-cobble" width="7" height="5" patternUnits="userSpaceOnUse">
         <rect width="7" height="5" fill="#9a7e72" />

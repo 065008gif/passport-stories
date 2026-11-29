@@ -2668,7 +2668,7 @@ footer.bg-ink {
 /* a plain vignette (no blend mode: blending a full screen layer over moving art is what made scrolling stutter) */
 .culture-vignette {
   position: absolute; inset: 0; z-index: 5; pointer-events: none;
-  background: radial-gradient(ellipse 90% 80% at 50% 50%, transparent 62%, rgba(10, 4, 30, 0.38) 100%);
+  background: radial-gradient(ellipse 100% 90% at 50% 40%, transparent 70%, rgba(10, 4, 30, 0.14) 100%);
   opacity: calc(1 - var(--close) * 1.6);
 }
 

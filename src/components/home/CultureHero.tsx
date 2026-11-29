@@ -491,7 +491,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         blur,
         flat: 0,
         life: 1,
-        land: rand(bankTop(x) + 6, 900),
+        land: rand(bankTop(x) + 8, Math.min(900, bankTop(x) + 170)),
       });
     };
     // twinkles in the blossom canopy
@@ -1964,6 +1964,15 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           }
           n -= 1;
         }
+        // a steady drift over the picnic carpet and the rest of the green bank
+        let m = rate * 0.55 * dt;
+        while (m > 0) {
+          if (Math.random() < m) {
+            const bx = rand(120, 600);
+            addPetal(bx, bankTop(bx) - rand(30, 110), 0.68);
+          }
+          m -= 1;
+        }
         if (Math.random() < dt * (0.25 + blossom * 1.2) * (1 - closeP) * 0.6) addPetal(...tw(rand(-300, 320), rand(380, 560)), 0.95, 0, true);
       }
       const wind = 4 + Math.sin(T / 2.3) * 6 + Math.max(0, Math.sin(T / 5.1)) * 8;
@@ -1992,7 +2001,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
             pe.a = 0;
             pe.y = pe.land;
           }
-          if (pe.x > 460) pe.life -= dt * 0.8;
+          if (pe.x > 660) pe.life -= dt * 0.8;
           // never over the mountain or the Swiss houses: a petal drifting in front of them fades away at once
           if (pe.y < 618 && pe.x > 150 + (618 - pe.y) * 0.62 && pe.x < 660) pe.life -= dt * 6;
         }

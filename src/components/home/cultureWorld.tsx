@@ -26,6 +26,9 @@ import { LM, DistantCity, LandmarkDefs, LondonEye, EiffelTower, OperaHouse, Oper
 const FAR_CITY = true;
 
 /* ------------------------------ helpers ------------------------------ */
+/** The lit path and stone lanterns leading down into the next section (part of the scroll journey). */
+const SHOW_PATH = false;
+
 export function rng(seed: number) {
   let s = seed >>> 0;
   return () => {
@@ -248,8 +251,8 @@ export default function CultureWorld() {
         <linearGradient id="cw-water" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#8a6ad8" />
           <stop offset=".08" stopColor="#5a4cb8" />
-          <stop offset=".4" stopColor="#2f2a86" />
-          <stop offset="1" stopColor="#120f48" />
+          <stop offset=".4" stopColor="#4a3cb0" />
+          <stop offset="1" stopColor="#3a2c9a" />
         </linearGradient>
         <radialGradient id="cw-sunpath" cx=".5" cy="0" r="1">
           <stop offset="0" stopColor="#ff7ac0" stopOpacity=".45" />
@@ -268,8 +271,8 @@ export default function CultureWorld() {
         </linearGradient>
         <linearGradient id="cw-ground-l" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#3f9a6e" />
-          <stop offset=".35" stopColor="#21684c" />
-          <stop offset="1" stopColor="#0c2b24" />
+          <stop offset=".35" stopColor="#2a7a58" />
+          <stop offset="1" stopColor="#2a7454" />
         </linearGradient>
         <linearGradient id="cw-ground-r" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#b9826e" />
@@ -561,9 +564,13 @@ export default function CultureWorld() {
             })}
           </g>
           {/* petals already on the grass */}
-          {Array.from({ length: 40 }, (_, i) => {
-            const r = rng(900 + i);
-            return <ellipse key={i} cx={80 + r() * 520} cy={690 + r() * 90} rx="3" ry="1.6" fill={PETAL[i % PETAL.length]} opacity=".85" transform={`rotate(${r() * 180} ${80 + r() * 520} ${700})`} />;
+          {Array.from({ length: 170 }, (_, i) => {
+            const r = rng(9001 + i * 7919);
+            r();
+            const x = -200 + ((i * 0.6180339887 + r() * 0.3) % 1) * 830;
+            const top = x < 200 ? 716 - (x + 300) * 0.034 : x < 380 ? 699 + (x - 200) * 0.13 : 722 + (x - 380) * 0.5;
+            const y = top + 8 + ((i * 0.7548776662 + r() * 0.2) % 1) * Math.max(10, 900 - top - 8);
+            return <ellipse key={i} cx={x} cy={y} rx="3.2" ry="1.7" fill={PETAL[i % PETAL.length]} opacity=".85" transform={`rotate(${r() * 180} ${x} ${y})`} />;
           })}
         </g>
 
@@ -581,15 +588,15 @@ export default function CultureWorld() {
       {/* ================= FOREGROUND ================= */}
       <g id="cw-fore" data-depth="1">
         {/* the path that leads into the next section */}
-        <path d="M520,960 C620,880 700,820 748,772 L852,772 C900,820 980,880 1080,960 Z" fill="url(#cw-path)" />
-        {Array.from({ length: 5 }, (_, i) => {
+        {SHOW_PATH && <path d="M520,960 C620,880 700,820 748,772 L852,772 C900,820 980,880 1080,960 Z" fill="url(#cw-path)" />}
+        {SHOW_PATH && Array.from({ length: 5 }, (_, i) => {
           const t = (i + 0.5) / 5;
           const y = 784 + t * 160;
           const half = 52 + t * 250;
           return <path key={i} d={`M${800 - half},${y} Q800,${y + 6 + t * 10} ${800 + half},${y}`} stroke="#ff9a6a" strokeWidth={1 + t * 1.2} fill="none" opacity=".16" strokeDasharray={`${20 + t * 40} ${12 + t * 30}`} />;
         })}
         {/* stone lanterns lighting the path */}
-        {[
+        {SHOW_PATH && [
           [712, 826, 0.8],
           [888, 826, 0.8],
           [640, 902, 1.15],
@@ -603,7 +610,7 @@ export default function CultureWorld() {
           </g>
         ))}
         {/* the pier; the lotus flowers and water lilies on the water are painted on the light canvas (CultureHero), these are their hover areas */}
-        <path d="M740,772 L860,772 L870,782 L730,782 Z" fill="#8a5a4a" />
+        {SHOW_PATH && <path d="M740,772 L860,772 L870,782 L730,782 Z" fill="#8a5a4a" />}
         <g data-spot="water" className="cw-spot cw-floaters">
           {[
             [690, 748, 1],
