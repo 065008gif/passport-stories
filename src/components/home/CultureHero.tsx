@@ -51,37 +51,45 @@ type Ring = { x: number; y: number; t: number; s: number };
  * boat and the lake in frame; the close shots ease their zoom the same way.
  */
 /**
- * The scroll tells a story: the camera visits each corner of the world in turn (each with a short caption),
- * then pulls back to show everything at once, where the headline returns; after that, the closing tilt
- * up into the sky. Each chapter holds still for a moment, then the camera glides on to the next.
+ * The scroll tells a story: the camera glides without stopping from the cherry blossom across the world
+ * (each landmark's label lights up as it passes the middle of the screen), then pulls back to show
+ * everything at once, where the headline returns; after that, the closing tilt up into the sky.
  */
-export const STORY: { cx: number; cy: number; z: number; place: string; line: string }[] = [
-  { cx: 150, cy: 630, z: 2.0, place: 'Japan', line: 'Tea beneath the cherry blossoms' },
-  { cx: 450, cy: 470, z: 1.9, place: 'Switzerland', line: 'A village asleep under the Matterhorn' },
-  { cx: 800, cy: 560, z: 2.1, place: 'China', line: 'Sky lanterns rising over the old bridge' },
-  { cx: 720, cy: 690, z: 1.8, place: 'Vietnam & Thailand', line: 'Lotus, lilies and lantern boats on the lake' },
-  { cx: 1270, cy: 500, z: 2.0, place: 'United Kingdom & Australia', line: 'The London Eye and the Opera House by the water' },
-  { cx: 1520, cy: 440, z: 2.0, place: 'France', line: 'The Eiffel Tower, sparkling over Paris' },
-  { cx: 1440, cy: 790, z: 2.0, place: 'Italy', line: 'An evening at the Colosseum' },
+const STORY: { cx: number; cy: number; z: number }[] = [
+  { cx: 170, cy: 600, z: 1.7 },
+  { cx: 470, cy: 510, z: 1.7 },
+  { cx: 800, cy: 600, z: 1.7 },
+  { cx: 1210, cy: 520, z: 1.7 },
+  { cx: 1470, cy: 480, z: 1.7 },
+  { cx: 1420, cy: 740, z: 1.7 },
 ];
-const DWELL = 0.05; // scroll spent holding each chapter
-const MOVE = 0.062; // scroll spent gliding to the next
+/** labels pinned to the landmarks: world anchor, depth of its layer, and the words */
+export const LABELS: { x: number; y: number; d: number; place: string; line: string }[] = [
+  { x: 190, y: 330, d: 0.68, place: 'Japan', line: 'Tea beneath the cherry blossoms' },
+  { x: 480, y: 520, d: 0.25, place: 'Switzerland', line: 'A village under the Matterhorn' },
+  { x: 800, y: 455, d: 0.42, place: 'China', line: 'Sky lanterns over the old bridge' },
+  { x: 800, y: 705, d: 1, place: 'Vietnam & Thailand', line: 'Lotus, lilies and lantern boats' },
+  { x: 1158, y: 345, d: 0.25, place: 'United Kingdom', line: 'The London Eye' },
+  { x: 1382, y: 478, d: 0.25, place: 'Australia', line: 'The Sydney Opera House' },
+  { x: 1576, y: 248, d: 0.25, place: 'France', line: 'The Eiffel Tower, sparkling' },
+  { x: 1420, y: 662, d: 0.68, place: 'Italy', line: 'An evening at the Colosseum' },
+];
 /** where the overview (everything in view, headline back) arrives and holds until the closing */
-const OVERVIEW_AT = STORY.length * (DWELL + MOVE);
+const OVERVIEW_AT = 0.8;
 const PATH = (phone: boolean, visW: number, visH: number): Shot[] => {
-  // the overview: desktops keep a little more of the world in frame so both shores read
   const so = Math.max(visW / 2100, Math.min(1, visH / (phone ? 780 : 1000)));
   const hw = visH / so;
   const co = Math.max(450, 836 - hw * 0.44);
-  const keys: Shot[] = [];
-  STORY.forEach((c, i) => {
-    const z = phone ? 1 + (c.z - 1) * 0.25 : c.z;
-    const p0 = i * (DWELL + MOVE);
-    keys.push({ p: p0, cx: c.cx, cy: phone ? Math.min(c.cy, co + 60) : c.cy, s: so * z });
-    keys.push({ p: p0 + DWELL, cx: c.cx, cy: phone ? Math.min(c.cy, co + 60) : c.cy, s: so * z });
-  });
-  keys.push({ p: OVERVIEW_AT, cx: 800, cy: co, s: so });
-  return keys;
+  const pts = STORY.map((c) => ({ cx: c.cx, cy: phone ? Math.min(c.cy, co + 60) : c.cy, s: so * (phone ? 1 + (c.z - 1) * 0.3 : c.z) }));
+  pts.push({ cx: phone ? 800 : 800, cy: co, s: so });
+  // arc length (with zoom changes counted as distance) so the glide moves at an even pace
+  const len = [0];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1];
+    const b = pts[i];
+    len.push(len[i - 1] + Math.hypot(b.cx - a.cx, b.cy - a.cy) + Math.abs(Math.log(b.s / a.s)) * 900);
+  }
+  return pts.map((q, i) => ({ p: len[i] / len[len.length - 1], cx: q.cx, cy: q.cy, s: q.s }));
 };
 const CLOSE_AT = OVERVIEW_AT + 0.07;
 /** Test: aurora curtains over the mountains, merging into the night sky. Set false to remove. */
@@ -94,20 +102,24 @@ const POINTER_PARALLAX = false;
 const FW_PAL: [string, string][] = [['#ffd86a', '#fff6d0'], ['#ff5fa8', '#ffd0ea'], ['#b48cff', '#ffffff'], ['#6ae8ff', '#e8fbff'], ['#5cf0a0', '#e8fff0'], ['#ff8a4a', '#ffe0a0']];
 
 function cameraAt(P: number, path: Shot[]) {
-  if (P <= path[0].p) return path[0];
-  for (let i = 0; i < path.length - 1; i++) {
-    const a = path[i];
-    const b = path[i + 1];
-    if (P <= b.p) {
-      const u = (P - a.p) / (b.p - a.p);
-      const t = u * u * u * (u * (u * 6 - 15) + 10); // smootherstep: no jolt as a glide starts or ends
-      const dist = Math.hypot(b.cx - a.cx, b.cy - a.cy);
-      const swoop = 1 - Math.min(0.28, dist / 2600) * Math.sin(Math.PI * t); // pull back a little while travelling
-      const s = Math.exp(Math.log(a.s) + (Math.log(b.s) - Math.log(a.s)) * t) * swoop;
-      return { p: P, cx: a.cx + (b.cx - a.cx) * t, cy: a.cy + (b.cy - a.cy) * t, s };
-    }
-  }
-  return path[path.length - 1];
+  // the story runs from 0 to OVERVIEW_AT, eased gently at both ends; the overview holds after that
+  const g = Math.min(1, Math.max(0, P / OVERVIEW_AT));
+  const e = g < 0.5 ? 2 * g * g * (1.5 - g) : 1 - 2 * (1 - g) * (1 - g) * (0.5 + g); // a soft ease-in-out
+  const d = Math.min(1, Math.max(0, e));
+  let i = 0;
+  while (i < path.length - 2 && path[i + 1].p < d) i++;
+  const a = path[i];
+  const b = path[i + 1];
+  const t = (d - a.p) / Math.max(1e-6, b.p - a.p);
+  const p0 = path[Math.max(0, i - 1)];
+  const p3 = path[Math.min(path.length - 1, i + 2)];
+  const cr = (v0: number, v1: number, v2: number, v3: number) => {
+    const t2 = t * t;
+    const t3 = t2 * t;
+    return 0.5 * (2 * v1 + (-v0 + v2) * t + (2 * v0 - 5 * v1 + 4 * v2 - v3) * t2 + (-v0 + 3 * v1 - 3 * v2 + v3) * t3);
+  };
+  const ls = cr(Math.log(p0.s), Math.log(a.s), Math.log(b.s), Math.log(p3.s));
+  return { p: P, cx: cr(p0.cx, a.cx, b.cx, p3.cx), cy: cr(p0.cy, a.cy, b.cy, p3.cy), s: Math.exp(ls) };
 }
 
 /* sky palettes: night (lanterns, mountains) and blossom (purplish pink) */
@@ -185,7 +197,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
   const skyCv = useRef<HTMLCanvasElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const tip = useRef<HTMLDivElement>(null);
-  const capEl = useRef<HTMLDivElement>(null);
+  const labelEls = useRef<(HTMLDivElement | null)[]>([]);
   const [revealed, setRevealed] = useState(false);
   const [spot, setSpot] = useState<string | null>(null);
   const onPickRef = useRef(onPick);
@@ -247,6 +259,8 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
     const canvas = cv.current;
     const skyCanvas = skyCv.current;
     if (!el || !st || !sv || !camG || !canvas || !skyCanvas) return;
+    // the camera is applied to the whole SVG with a CSS transform (see applyCamera); the inner group stays put
+    camG.removeAttribute('transform');
     const ctx = canvas.getContext('2d');
     const sky = skyCanvas.getContext('2d', { alpha: false });
     if (!ctx || !sky) return;
@@ -277,6 +291,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
     let scrollPar = 0; // 0 to 1 while the scene is in view: layers drift apart by depth
     let wasRevealed = false;
     let camKey = '';
+    let svgZ = 1.8;
     const vars: Record<string, string> = {};
 
     const setVar = (n: string, v: string) => {
@@ -298,6 +313,10 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       k = Math.max(vw / W, vh / H);
       ox = (vw - W * k) / 2;
       oy = (vh - H * k) / 2;
+      svgZ = phone() ? 1.35 : 1.8;
+      sv.style.width = `${(vw * svgZ).toFixed(0)}px`;
+      sv.style.height = `${(vh * svgZ).toFixed(0)}px`;
+      camKey = '';
       path = PATH(phone(), vw / k, vh / k);
       camKey = '';
     };
@@ -504,7 +523,11 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       const key = `${c.cx.toFixed(2)}|${c.cy.toFixed(2)}|${c.s.toFixed(4)}`;
       if (key !== camKey) {
         camKey = key;
-        camG.setAttribute('transform', `translate(${W / 2} ${H / 2}) scale(${c.s.toFixed(4)}) translate(${(-c.cx).toFixed(2)} ${(-c.cy).toFixed(2)})`);
+        // the world is painted once at Z times the stage size; the camera is a composited transform of that
+        // picture, so scrolling never repaints the illustration (screen = ox + k * ((wx - cx) * s + W / 2))
+        const tx = ox + k * (W / 2 - c.cx * c.s) - c.s * ox;
+        const ty = oy + k * (H / 2 - c.cy * c.s) - c.s * oy;
+        sv.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${(c.s / svgZ).toFixed(5)})`;
       }
       const part = ease(clamp((closeP - 0.05) / 0.75));
       for (const L of layers) {
@@ -529,25 +552,27 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       }
       const words = Math.max(1 - smooth(clamp(Ps / 0.035)), smooth(clamp((Ps - (OVERVIEW_AT - 0.04)) / 0.05)));
       setVar('--words', words.toFixed(3));
-      // the chapter caption: fades in while a chapter holds, out as the camera moves on
+      // landmark labels: pinned to their landmark, brightest as it passes the middle of the screen
       {
-        const seg = DWELL + MOVE;
-        const i = Math.min(STORY.length - 1, Math.max(0, Math.floor((Ps + MOVE * 0.35) / seg)));
-        const local = Ps - i * seg;
-        const vis = Ps >= OVERVIEW_AT - 0.01 ? 0 : clamp(Math.min((local + MOVE * 0.35) / (MOVE * 0.35), (DWELL + MOVE * 0.4 - local) / (MOVE * 0.3)));
-        const capVis = i === 0 ? Math.min(vis, smooth(clamp((Ps - 0.012) / 0.03))) : vis;
-        setVar('--cap', capVis.toFixed(3));
-        if (capEl.current && capEl.current.dataset.i !== String(i)) {
-          capEl.current.dataset.i = String(i);
-          const pl = capEl.current.querySelector('.culture-cap-place');
-          const ln = capEl.current.querySelector('.culture-cap-line');
-          const nm = capEl.current.querySelector('.culture-cap-num');
-          if (pl) pl.textContent = STORY[i].place;
-          if (ln) ln.textContent = STORY[i].line;
-          if (nm) nm.textContent = `${String(i + 1).padStart(2, '0')} / ${String(STORY.length).padStart(2, '0')}`;
-        }
+        // shown while the camera is close in; they fade as it pulls back for the overview
+        const zoomed = clamp((c.s / path[path.length - 1].s - 1.25) / 0.3);
+        const story = clamp(Ps / 0.03) * zoomed * (1 - closeP);
+        LABELS.forEach((L, i) => {
+          const node = labelEls.current[i];
+          if (!node) return;
+          const x = sx(L.x, L.d);
+          const y = sy(L.y, L.d);
+          const off = Math.hypot((x - vw / 2) / (vw * 0.42), (y - vh * 0.5) / (vh * 0.75));
+          const v = story * clamp(1.25 - off * 1.25);
+          const o = v.toFixed(3);
+          if (node.dataset.o !== o) {
+            node.dataset.o = o;
+            node.style.opacity = o;
+          }
+          if (v > 0.001) node.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%) scale(${(0.92 + v * 0.08).toFixed(3)})`;
+        });
       }
-      setVar('--start', (1 - smooth(clamp(Ps / 0.08))).toFixed(3));
+      setVar('--start', (1 - smooth(clamp(Ps / 0.03))).toFixed(3));
       setVar('--close', closeP.toFixed(3));
       const rv = words > 0.5 && closeP < 0.2;
       if (rv !== wasRevealed) {
@@ -848,7 +873,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       const run = Math.max(1, el.offsetHeight - st.offsetHeight);
       const P = clamp(-r.top / run);
       if (Ps < 0 || reduce) Ps = P;
-      else Ps += (P - Ps) * (1 - Math.exp(-dt * 4.2));
+      else Ps += (P - Ps) * (1 - Math.exp(-dt * 5));
       const speed = Math.abs(P - lastP) / Math.max(dt, 0.001);
       lastP = P;
       const closeP = clamp((Ps - CLOSE_AT) / (1 - CLOSE_AT));
@@ -1308,17 +1333,17 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         // the others only drift a little on the current
         let bx = B.x + (reduce ? 0 : Math.sin(T * 0.035 + t0) * (B.kind === 'sampan' ? 6 : 5));
         let fa = 1;
+        let dirNow: 1 | -1 = B.dir;
         if (B.kind === 'hoian') {
-          const span = 220;
-          const u = reduce ? 0.3 : ((T * 4.4 + 70) % span) / span;
-          bx = B.x - 150 + u * span; // from near the bridge toward the Eiffel Tower
-          fa = clamp(Math.min(u, 1 - u) / 0.12);
+          // sails to the Eiffel Tower end, eases to a stop, turns and comes back toward the bridge
+          const ph = reduce ? Math.PI * 0.6 : T * 0.0628 + 0.4;
+          bx = 1028 + ((1 - Math.cos(ph)) / 2) * 220;
+          dirNow = Math.sin(ph) >= 0 ? 1 : -1;
         } else if (B.kind === 'thai') {
-          // the market boat paddles slowly across toward the cherry tree
-          const span = 230;
-          const u = reduce ? 0.4 : ((T * 3.6 + 40) % span) / span;
-          bx = B.x + 115 - u * span;
-          fa = clamp(Math.min(u, 1 - u) / 0.12);
+          // paddles to the cherry tree end, then turns and heads back toward the bridge
+          const ph = reduce ? Math.PI * 0.6 : T * 0.049 + 0.6;
+          bx = 525 - ((1 - Math.cos(ph)) / 2) * 230;
+          dirNow = Math.sin(ph) >= 0 ? -1 : 1;
         }
         if (fa <= 0.01) continue;
         const bob = reduce ? 0 : Math.sin(T * 0.9 + t0) * 0.35;
@@ -1355,7 +1380,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         // the reflection and ripples
         ctx.save();
         ctx.translate(px, py);
-        ctx.scale(sc * k * B.dir, -sc * k);
+        ctx.scale(sc * k * dirNow, -sc * k);
         ctx.globalCompositeOperation = 'source-over';
         ctx.globalAlpha = (0.26) * fa;
         ctx.fillStyle = '#1a1030';
@@ -1377,7 +1402,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         ctx.save();
         ctx.translate(px, py);
         ctx.rotate(tilt);
-        ctx.scale(sc * k * B.dir, sc * k);
+        ctx.scale(sc * k * dirNow, sc * k);
         ctx.globalAlpha = (1) * fa;
         const wood = ctx.createLinearGradient(0, -16, 0, 4);
         wood.addColorStop(0, B.kind === 'thai' ? '#e0975a' : '#9a5a32');
@@ -1607,7 +1632,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         // lantern glow, and its trail of light on the water
         ctx.globalCompositeOperation = 'lighter';
         for (const [gx, gy, gs] of glows) {
-          const wx = px + gx * sc * k * B.dir;
+          const wx = px + gx * sc * k * dirNow;
           const wy = py + gy * sc * k;
           const fl = 0.75 + 0.25 * Math.sin(T * 7 + gx);
           const R = 9 * sc * k * gs;
@@ -2062,12 +2087,20 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           </p>
         </div>
 
-        {/* the story: one caption per chapter */}
-        <div ref={capEl} className="culture-cap" aria-live="polite" data-i="0">
-          <span className="culture-cap-num">01 / {String(STORY.length).padStart(2, '0')}</span>
-          <span className="culture-cap-place">{STORY[0].place}</span>
-          <span className="culture-cap-line">{STORY[0].line}</span>
-        </div>
+        {/* the story: a label pinned to each landmark */}
+        {LABELS.map((L, i) => (
+          <div
+            key={L.place}
+            ref={(n) => {
+              labelEls.current[i] = n;
+            }}
+            className="culture-label"
+            aria-hidden
+          >
+            <span className="culture-label-place">{L.place}</span>
+            <span className="culture-label-line">{L.line}</span>
+          </div>
+        ))}
 
         {/* the words, once the whole world is in view */}
         <div className="culture-copy">

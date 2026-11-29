@@ -2584,9 +2584,27 @@ footer.bg-ink {
 /* ==================================================================
    HOME · The Culture Map hero (illustrated world, three states)
    ================================================================== */
-.culture-hero { height: 1000vh; }
-@media (max-width: 767px) { .culture-hero { height: 900vh; } }
-/* the story's chapter caption, low on the left, over a soft shade */
+.culture-hero { height: 700vh; }
+@media (max-width: 767px) { .culture-hero { height: 700vh; } }
+/* the story: a small label pinned above each landmark */
+.culture-label {
+  position: absolute; left: 0; top: 0; z-index: 6;
+  display: flex; flex-direction: column; align-items: center; gap: 0.1rem;
+  padding: 0.5rem 0.85rem 0.55rem;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(22, 10, 52, 0.72), rgba(44, 20, 86, 0.55));
+  border: 1px solid rgba(255, 228, 186, 0.3);
+  box-shadow: 0 10px 26px rgba(8, 4, 24, 0.35);
+  color: #fff; text-align: center; white-space: nowrap;
+  pointer-events: none; opacity: 0; will-change: transform, opacity;
+}
+.culture-label::after {
+  content: ''; position: absolute; left: 50%; top: 100%; width: 1px; height: 14px;
+  background: linear-gradient(rgba(255, 228, 186, 0.7), rgba(255, 228, 186, 0));
+}
+.culture-label-place { font-family: 'Ranade', var(--ps-font-display, serif); font-weight: 700; font-size: clamp(0.95rem, 1.3vw, 1.15rem); letter-spacing: 0.01em; color: #ffe2b0; }
+.culture-label-line { font-size: clamp(0.72rem, 0.95vw, 0.85rem); color: rgba(255, 242, 228, 0.88); }
+/* (old chapter caption, no longer used) */
 .culture-cap {
   position: absolute; z-index: 6; left: clamp(1rem, 5vw, 4.5rem); bottom: clamp(5.5rem, 12vh, 8rem);
   display: flex; flex-direction: column; gap: 0.25rem;
@@ -2619,7 +2637,7 @@ footer.bg-ink {
   touch-action: pan-y;
   contain: layout paint;
 }
-.culture-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.culture-svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; overflow: visible; transform-origin: 0 0; will-change: transform; backface-visibility: hidden; }
 .culture-sky { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; }
 .culture-svg { z-index: 1; }
 .culture-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
