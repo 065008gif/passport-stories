@@ -105,19 +105,19 @@ const LIGHTS: { x: number; y: number; d: number; r: number; c: 0 | 1; ry: number
   ...LM.lamps.map((x) => ({ x, y: 579, d: 0.25, r: 0.26, c: 1 as const, ry: 616, rl: 30 })),
   // the Eiffel Tower (gold), the London Eye (lavender), the Opera House (pearl sails, warm base)
   { x: LM.eiffel.x, y: 490, d: 0.25, r: 0.9, c: 1, ry: 618, rl: 130 },
-  { x: LM.eye.x, y: LM.eye.y, d: 0.25, r: 1.35, c: 1, ry: 618, rl: 90, tint: 'v' },
-  { x: LM.opera.x, y: 540, d: 0.25, r: 0.95, c: 1, ry: 0, rl: 0, tint: 'v' },
+  { x: LM.eye.x, y: LM.eye.y, d: 0.25, r: 1.2, c: 1, ry: 618, rl: 90 },
+  { x: LM.opera.x, y: 540, d: 0.25, r: 1.25, c: 1, ry: 0, rl: 0, tint: 'v' },
+  { x: LM.opera.x, y: 572, d: 0.25, r: 0.7, c: 1, ry: 0, rl: 0 },
   { x: LM.opera.x - 70, y: 594, d: 0.25, r: 0.4, c: 1, ry: 616, rl: 60 },
   { x: LM.opera.x + 10, y: 593, d: 0.25, r: 0.45, c: 1, ry: 616, rl: 64 },
   { x: LM.opera.x + 90, y: 592, d: 0.25, r: 0.4, c: 1, ry: 616, rl: 56 },
-  // the gondola's lantern
-  { x: LM.gondola.x + 4, y: LM.gondola.y - 12, d: 0.42, r: 0.3, c: 1, ry: LM.gondola.y + 2, rl: 22 },
+  // the boats' lanterns, reflected in the lake
+  ...LM.boats.map((b) => ({ x: b.x, y: b.y - (b.kind === 'hoian' ? 30 : 14), d: b.d, r: b.kind === 'hoian' ? 0.75 : 0.35, c: 1 as const, ry: b.y + 4, rl: b.kind === 'hoian' ? 46 : 22 })),
   // windows in the Swiss village
   ...LM.village.chalets.flatMap(([x, y, w]) => [-0.25, 0.25].map((f) => ({ x: x + f * w, y: y - w * 0.62 * 0.86 + 3, d: 0.25, r: 0.18, c: 1 as const, ry: 0, rl: 0 }))),
   // the Colosseum's lit arcades and the lamps on its path
   ...([1320, 1400, 1480] as const).map((x) => ({ x, y: 840, d: 0.68, r: 0.75, c: 1 as const, ry: 0, rl: 0 })),
   ...LM.coloLamps.map(([x, y]) => ({ x, y: y - 20, d: 0.68, r: 0.35, c: 1 as const, ry: 0, rl: 0 })),
-  { x: 1142, y: 744, d: 0.68, r: 0.6, c: 1, ry: 770, rl: 34 },
   ...([
     [712, 798, 0.7],
     [888, 798, 0.7],
@@ -136,7 +136,6 @@ const LIGHTS: { x: number; y: number; d: number; r: number; c: 0 | 1; ry: number
 const POOLS: [number, number, number, number, number][] = [
   [200, 800, 0.68, 380, 90],
   [800, 840, 1, 190, 100],
-  [1100, 772, 0.68, 100, 34],
   [800, 604, 0.42, 200, 44],
   [LM.opera.x, 596, 0.25, 170, 8],
   [478, 588, 0.25, 110, 10],
@@ -876,15 +875,15 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         const E = LM.eye;
         const hot = spotHot('londoneye');
         const rot = reduce ? 0 : T * 0.05;
-        const tones = ['#e4d4ff', '#bfe6ff', '#ffd0ec', '#ffffff'];
+        const tones = ['#ffe0f4', '#ffffff', '#ffc4e8', '#d8f6ff'];
         // the whole wheel lit: a soft halo, glowing spokes, and a ring of bulbs changing colour around the rim
         const hx = sx(E.x, 0.25);
         const hy = sy(E.y, 0.25);
         const RR = E.r * sc;
         ctx.globalAlpha = hot ? 0.75 : 0.42;
-        ctx.drawImage(haloViolet, hx - RR * 1.6, hy - RR * 1.6, RR * 3.2, RR * 3.2);
+        ctx.drawImage(pinkBloom, hx - RR * 1.6, hy - RR * 1.6, RR * 3.2, RR * 3.2);
         ctx.globalAlpha = hot ? 0.5 : 0.28;
-        ctx.strokeStyle = '#e8dcff';
+        ctx.strokeStyle = '#ffc8ec';
         ctx.lineWidth = Math.max(0.6, 0.5 * sc);
         ctx.beginPath();
         for (let k = 0; k < 28; k++) {
@@ -893,7 +892,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           ctx.lineTo(hx + Math.cos(a) * RR * 0.95, hy + Math.sin(a) * RR * 0.95);
         }
         ctx.stroke();
-        const bulbs = ['#d8c4ff', '#ffb8e4', '#b8e8ff', '#ffffff', '#ffe2a0'];
+        const bulbs = ['#ff4fb8', '#ffffff', '#ff9ae0', '#7ae8ff', '#ffd0f0'];
         for (let k = 0; k < 84; k++) {
           const a = (k / 84) * Math.PI * 2 + rot;
           const ci = (k + Math.floor(reduce ? 0 : T * 1.5)) % bulbs.length;
@@ -938,7 +937,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           const wave = Math.pow(Math.max(0, Math.cos(a - T * 0.5)), 8);
           if (wave < 0.05 && !hot) continue;
           ctx.globalAlpha = Math.min(1, wave * 0.8 + (hot ? 0.35 : 0));
-          ctx.fillStyle = k % 3 ? '#efe4ff' : '#c6ecff';
+          ctx.fillStyle = k % 3 ? '#ffd8f0' : '#9aeeff';
           ctx.beginPath();
           ctx.arc(sx(E.x + Math.cos(a) * E.r, 0.25), sy(E.y + Math.sin(a) * E.r, 0.25), 1.4 * Math.sqrt(sc), 0, Math.PI * 2);
           ctx.fill();
@@ -948,9 +947,9 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       {
         const F = LM.eiffel;
         const cyc = T % 18;
-        const env = spotHot('eiffel') ? 1 : reduce ? 0 : clamp(Math.min(cyc, 4.5 - cyc) / 0.6);
+        const env = spotHot('eiffel') ? 1 : 0.7 + 0.3 * Math.sin(cyc * 0.7);
         if (env > 0.01) {
-          for (let i = 0; i < 22; i++) {
+          for (let i = 0; i < 38; i++) {
             const a = Math.max(0, Math.sin(T * 11 + i * 2.7));
             if (a < 0.45) continue;
             const f = (i * 0.6180339 + Math.floor(T * 4 + i) * 0.293) % 1;
@@ -971,7 +970,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       {
         const ox2 = sx(LM.opera.x, 0.25);
         const oy2 = sy(552, 0.25);
-        ctx.globalAlpha = (spotHot('opera') ? 0.5 : 0.16) + Math.sin(T * 0.6) * 0.04;
+        ctx.globalAlpha = (spotHot('opera') ? 0.6 : 0.34) + Math.sin(T * 0.6) * 0.04;
         ctx.drawImage(haloViolet, ox2 - 110 * sc, oy2 - 50 * sc, 220 * sc, 100 * sc);
       }
       // Colosseum: warm light breathing slowly through the arcades, brighter on hover
@@ -989,16 +988,17 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         fwT -= dt;
         if (fwT < 0) {
           const volley = Math.random() < 0.35 ? 2 + ((Math.random() * 2) | 0) : 1;
-          fwT = volley > 1 ? 2.6 + Math.random() * 1.6 : 0.9 + Math.random() * 1.3;
+          fwT = volley > 1 ? 3.6 + Math.random() * 2 : 1.6 + Math.random() * 1.8;
           for (let v = 0; v < volley; v++) {
             const tx = rand(1120, 1720);
             rockets.push({ x: tx + rand(-30, 30), y: 600, tx, ty: rand(150, 300), t: -v * 0.25, kind: (Math.random() * 4) | 0, pal: (Math.random() * FW_PAL.length) | 0 });
           }
         }
       }
+      const fdt = dt * 0.55; // fireworks drift and fall in slow motion
       for (let i = rockets.length - 1; i >= 0; i--) {
         const r = rockets[i];
-        r.t += dt;
+        r.t += fdt;
         if (r.t < 0) continue;
         const u = Math.min(1, r.t / 1.1);
         const e = 1 - Math.pow(1 - u, 2.2);
@@ -1029,7 +1029,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       }
       for (let i = flashes.length - 1; i >= 0; i--) {
         const f = flashes[i];
-        f.life -= dt * 2.2;
+        f.life -= fdt * 2.2;
         if (f.life <= 0) {
           flashes.splice(i, 1);
           continue;
@@ -1042,11 +1042,11 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         const p = fws[i];
         p.px = p.x;
         p.py = p.y;
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.vx *= 1 - dt * p.drag;
-        p.vy = p.vy * (1 - dt * p.drag) + p.g * dt;
-        p.life -= dt / 1.9;
+        p.x += p.vx * fdt;
+        p.y += p.vy * fdt;
+        p.vx *= 1 - fdt * p.drag;
+        p.vy = p.vy * (1 - fdt * p.drag) + p.g * fdt;
+        p.life -= fdt / 1.9;
         if (p.life <= 0) {
           fws.splice(i, 1);
           continue;
@@ -1057,141 +1057,299 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         ctx.strokeStyle = p.c;
         ctx.lineWidth = Math.max(0.9, 1.4 * sc * p.s);
         ctx.beginPath();
-        ctx.moveTo(sx(p.x - p.vx * 0.09, 0.2), sy(p.y - p.vy * 0.09, 0.2));
+        ctx.moveTo(sx(p.x - p.vx * 0.12, 0.2), sy(p.y - p.vy * 0.12, 0.2));
         ctx.lineTo(sx(p.x, 0.2), sy(p.y, 0.2));
         ctx.stroke();
         const ss = 4.6 * Math.sqrt(sc) * p.s;
         ctx.drawImage(starDot, sx(p.x, 0.2) - ss, sy(p.y, 0.2) - ss, ss * 2, ss * 2);
       }
-      // the gondola on the right of the lake: a slow drift, a gentle bob, the oar dipping
-      {
-        const G = LM.gondola;
-        const gx = G.x + (reduce ? 0 : Math.sin(T * 0.06) * 34);
-        const bob = reduce ? 0 : Math.sin(T * 1.3) * 0.7;
-        const dir = reduce ? 1 : Math.cos(T * 0.06) >= 0 ? 1 : -1;
-        const L2 = G.len / 2;
-        const W2 = (wx: number, wy: number) => [sx(gx + wx * dir, 0.42), sy(G.y + wy + bob, 0.42)] as const;
-        ctx.globalCompositeOperation = 'source-over';
-        const hull = (mirror: number, alpha: number) => {
-          ctx.globalAlpha = alpha;
-          const m = (wx: number, wy: number) => W2(wx, mirror * wy);
-          ctx.fillStyle = mirror > 0 ? '#120c1c' : 'rgba(30,20,50,1)';
+      // boats on the lake: a Hoi An lantern boat, a Thai floating-market boat, a small sampan further back
+      for (const B of LM.boats) {
+        const t0 = B.x * 0.013;
+        const bx = B.x + (reduce ? 0 : Math.sin(T * 0.05 + t0) * (B.kind === 'sampan' ? 8 : 14));
+        const bob = reduce ? 0 : Math.sin(T * 1.1 + t0) * 0.6;
+        const tilt = reduce ? 0 : Math.sin(T * 0.9 + t0) * 0.012;
+        const k = B.len / 100; // drawings below are for a 100-unit boat
+        const px = sx(bx, B.d);
+        const py = sy(B.y + bob, B.d);
+        const hull = () => {
           ctx.beginPath();
-          let [px, py] = m(-L2 - 4, -12);
-          ctx.moveTo(px, py);
-          [[-L2 + 6, -1], [L2 - 8, -1], [L2 + 6, -14]].forEach(([wx, wy], k) => {
-            const [cxp, cyp] = m(k === 0 ? -L2 - 2 : k === 2 ? L2 + 2 : 0, k === 1 ? 3 : -1);
-            [px, py] = m(wx, wy);
-            ctx.quadraticCurveTo(cxp, cyp, px, py);
-          });
-          [px, py] = m(L2 - 6, -4);
-          ctx.lineTo(px, py);
-          [px, py] = m(-L2 + 8, -4);
-          ctx.quadraticCurveTo(...m(0, -2.6), px, py);
+          if (B.kind === 'hoian') {
+            ctx.moveTo(-56, -15);
+            ctx.quadraticCurveTo(-50, 3, -34, 4);
+            ctx.lineTo(36, 4);
+            ctx.quadraticCurveTo(52, 2, 58, -18);
+            ctx.lineTo(54, -9);
+            ctx.quadraticCurveTo(0, -5, -52, -8);
+          } else if (B.kind === 'thai') {
+            ctx.moveTo(-54, -8);
+            ctx.quadraticCurveTo(-46, 2, -32, 3);
+            ctx.lineTo(34, 3);
+            ctx.quadraticCurveTo(48, 1, 55, -9);
+            ctx.lineTo(50, -5);
+            ctx.quadraticCurveTo(0, -3, -50, -5);
+          } else {
+            ctx.moveTo(-52, -10);
+            ctx.quadraticCurveTo(-44, 3, -30, 4);
+            ctx.lineTo(32, 4);
+            ctx.quadraticCurveTo(46, 2, 52, -11);
+            ctx.lineTo(48, -6);
+            ctx.quadraticCurveTo(0, -4, -48, -6);
+          }
           ctx.closePath();
-          ctx.fill();
         };
-        // reflection and ripples first
-        hull(-1, 0.22);
+        // the reflection and ripples
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.scale(sc * k * B.dir, -sc * k);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 0.26;
+        ctx.fillStyle = '#1a1030';
+        hull();
+        ctx.fill();
+        ctx.restore();
         ctx.globalCompositeOperation = 'lighter';
-        ctx.strokeStyle = '#c8b8ff';
+        ctx.strokeStyle = '#d8c8ff';
         ctx.lineWidth = 0.8;
-        for (let k = 0; k < 3; k++) {
-          const ph = ((T * 0.5 + k / 3) % 1);
-          ctx.globalAlpha = 0.35 * (1 - ph);
-          const [rx, ry] = W2(0, 1);
+        for (let r = 0; r < 3; r++) {
+          const ph = (T * 0.35 + r / 3 + t0) % 1;
+          ctx.globalAlpha = 0.28 * (1 - ph);
           ctx.beginPath();
-          ctx.ellipse(rx, ry, (L2 + 10 + ph * 30) * sc, (3 + ph * 4) * sc, 0, 0, Math.PI * 2);
+          ctx.ellipse(px, py + 2 * sc, (B.len * 0.55 + ph * 30) * sc, (3 + ph * 4) * sc, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
         ctx.globalCompositeOperation = 'source-over';
-        hull(1, 1);
-        ctx.strokeStyle = 'rgba(200,180,255,0.75)';
-        ctx.lineWidth = Math.max(0.7, 0.9 * sc);
-        ctx.beginPath();
-        ctx.moveTo(...W2(-L2 - 4, -12));
-        ctx.quadraticCurveTo(...W2(-L2 - 2, -1), ...W2(-L2 + 6, -1));
-        ctx.quadraticCurveTo(...W2(0, 3), ...W2(L2 - 8, -1));
-        ctx.quadraticCurveTo(...W2(L2 + 2, -1), ...W2(L2 + 6, -14));
-        ctx.stroke();
-        // gold trim along the gunwale, the ferro at the bow, the curl at the stern
+        // the boat itself, drawn in its own units: bow toward +x, waterline at y = 0
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(tilt);
+        ctx.scale(sc * k * B.dir, sc * k);
         ctx.globalAlpha = 1;
-        ctx.strokeStyle = '#ffcf6a';
-        ctx.lineWidth = Math.max(0.6, 0.7 * sc);
-        ctx.beginPath();
-        ctx.moveTo(...W2(-L2 + 6, -4.4));
-        ctx.quadraticCurveTo(...W2(0, -3), ...W2(L2 - 6, -4.4));
+        const wood = ctx.createLinearGradient(0, -16, 0, 4);
+        wood.addColorStop(0, B.kind === 'thai' ? '#b8743c' : '#9a5a32');
+        wood.addColorStop(0.55, B.kind === 'thai' ? '#7a4422' : '#6a3420');
+        wood.addColorStop(1, '#2e1612');
+        ctx.fillStyle = wood;
+        hull();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,214,160,0.55)';
+        ctx.lineWidth = 0.9;
         ctx.stroke();
-        ctx.strokeStyle = '#e8e4f4';
-        ctx.lineWidth = Math.max(0.8, 1 * sc);
-        ctx.beginPath();
-        ctx.moveTo(...W2(L2 + 5, -13));
-        ctx.lineTo(...W2(L2 + 6, -19));
-        for (const yy of [-14, -16, -18]) {
-          ctx.moveTo(...W2(L2 + 5.5, yy));
-          ctx.lineTo(...W2(L2 + 1.5, yy));
-        }
-        ctx.stroke();
-        // passengers under a lantern, seated in the middle
-        const gk = sc * (G.len / 86);
-        const seat = (wx: number, coat: string) => {
-          const [bx, byy] = W2(wx, -5);
-          const sc = gk;
+        const person = (x: number, y: number, h: number, coat: string, hat: 'non' | 'ngob' | 'none', sit = false) => {
           ctx.fillStyle = coat;
           ctx.beginPath();
-          ctx.ellipse(bx, byy - 3 * sc, 2.4 * sc, 3.4 * sc, 0, 0, Math.PI * 2);
+          if (sit) ctx.ellipse(x, y - h * 0.28, h * 0.2, h * 0.3, 0, 0, Math.PI * 2);
+          else ctx.ellipse(x, y - h * 0.45, h * 0.13, h * 0.42, 0, 0, Math.PI * 2);
           ctx.fill();
+          const hy = y - (sit ? h * 0.66 : h * 0.92);
           ctx.fillStyle = '#efcaa8';
           ctx.beginPath();
-          ctx.arc(bx, byy - 7.4 * sc, 1.5 * sc, 0, Math.PI * 2);
+          ctx.arc(x, hy, h * 0.1, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = '#2a1a14';
-          ctx.beginPath();
-          ctx.arc(bx, byy - 7.9 * sc, 1.5 * sc, Math.PI, Math.PI * 2);
-          ctx.fill();
+          if (hat !== 'none') {
+            const w = hat === 'ngob' ? h * 0.42 : h * 0.3;
+            ctx.fillStyle = hat === 'ngob' ? '#e8c878' : '#f2e2b8';
+            ctx.beginPath();
+            ctx.moveTo(x - w, hy - h * 0.02);
+            ctx.lineTo(x, hy - h * (hat === 'ngob' ? 0.16 : 0.24));
+            ctx.lineTo(x + w, hy - h * 0.02);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(140,100,50,0.7)';
+            ctx.lineWidth = 0.5;
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = '#1a1214';
+            ctx.beginPath();
+            ctx.arc(x, hy - h * 0.03, h * 0.1, Math.PI, Math.PI * 2);
+            ctx.fill();
+          }
         };
-        ctx.fillStyle = '#7a2a3a';
-        ctx.beginPath();
-        const [sx0, sy0] = W2(-8, -4.6);
-        ctx.ellipse(sx0 + 4 * sc * dir, sy0, 13 * sc, 2 * sc, 0, 0, Math.PI * 2);
-        ctx.fill();
-        seat(-14, '#e0407a');
-        seat(-4, '#3a62c8');
-        // the gondolier at the stern: striped shirt, straw hat, the long oar
-        const [gx0, gy0] = W2(-L2 + 12, -4.5);
-        const s1 = sc * (G.len / 86);
-        const sway = reduce ? 0 : Math.sin(T * 1.1) * 1.4;
-        ctx.strokeStyle = '#1a1424';
-        ctx.lineWidth = Math.max(0.9, 1.2 * s1);
-        ctx.beginPath();
-        ctx.moveTo(gx0 - 1.2 * s1, gy0);
-        ctx.lineTo(gx0 - 0.6 * s1, gy0 - 6 * s1);
-        ctx.moveTo(gx0 + 1.2 * s1, gy0);
-        ctx.lineTo(gx0 + 0.6 * s1, gy0 - 6 * s1);
-        ctx.stroke();
-        for (let k = 0; k < 4; k++) {
-          ctx.fillStyle = k % 2 ? '#ffffff' : '#1e2a6a';
-          ctx.fillRect(gx0 - 2 * s1, gy0 - 6 * s1 - (k + 1) * 1.5 * s1, 4 * s1, 1.5 * s1);
+        const lantern = (x: number, y: number, r: number, c: string) => {
+          ctx.fillStyle = '#c89a4a';
+          ctx.fillRect(x - r * 0.45, y - r * 1.15, r * 0.9, r * 0.3);
+          ctx.fillRect(x - r * 0.45, y + r * 0.85, r * 0.9, r * 0.3);
+          ctx.fillStyle = c;
+          ctx.beginPath();
+          ctx.ellipse(x, y, r * 0.95, r, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(120,40,20,0.45)';
+          ctx.lineWidth = 0.4;
+          ctx.beginPath();
+          ctx.moveTo(x, y - r);
+          ctx.lineTo(x, y + r);
+          ctx.moveTo(x - r * 0.5, y - r * 0.85);
+          ctx.quadraticCurveTo(x - r * 0.75, y, x - r * 0.5, y + r * 0.85);
+          ctx.moveTo(x + r * 0.5, y - r * 0.85);
+          ctx.quadraticCurveTo(x + r * 0.75, y, x + r * 0.5, y + r * 0.85);
+          ctx.stroke();
+          ctx.strokeStyle = '#e8b040';
+          ctx.beginPath();
+          ctx.moveTo(x, y + r * 1.15);
+          ctx.lineTo(x, y + r * 2);
+          ctx.stroke();
+        };
+        const glows: [number, number, number][] = [];
+        if (B.kind === 'hoian') {
+          // red and gold trim, and the painted eye at the bow that watches over the boat
+          ctx.strokeStyle = '#d32f2f';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(-50, -8.5);
+          ctx.quadraticCurveTo(0, -4.5, 52, -9.5);
+          ctx.stroke();
+          ctx.strokeStyle = '#ffcf6a';
+          ctx.lineWidth = 0.6;
+          ctx.beginPath();
+          ctx.moveTo(-48, -6.5);
+          ctx.quadraticCurveTo(0, -2.6, 50, -7.5);
+          ctx.stroke();
+          ctx.fillStyle = '#fff6e8';
+          ctx.beginPath();
+          ctx.ellipse(46, -6, 3.2, 1.8, -0.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#1a1214';
+          ctx.beginPath();
+          ctx.arc(46.8, -6, 1.1, 0, Math.PI * 2);
+          ctx.fill();
+          // the woven bamboo canopy
+          const roof = ctx.createLinearGradient(0, -30, 0, -6);
+          roof.addColorStop(0, '#7a5232');
+          roof.addColorStop(1, '#3e2414');
+          ctx.fillStyle = '#20120c';
+          ctx.fillRect(-22, -14, 40, 8);
+          ctx.fillStyle = roof;
+          ctx.beginPath();
+          ctx.moveTo(-26, -10);
+          ctx.bezierCurveTo(-26, -32, 22, -32, 22, -10);
+          ctx.lineTo(18, -10);
+          ctx.bezierCurveTo(18, -27, -22, -27, -22, -10);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(240,200,140,0.45)';
+          ctx.lineWidth = 0.45;
+          for (let j = 0; j < 6; j++) {
+            ctx.beginPath();
+            ctx.moveTo(-26 + j * 0.6, -12 - j * 3.2);
+            ctx.quadraticCurveTo(-2, -32 + j * 0.2, 22 - j * 0.6, -12 - j * 3.2);
+            ctx.stroke();
+          }
+          // passengers under the canopy, one setting a paper lantern on the water
+          person(-8, -7, 15, '#e0407a', 'none', true);
+          person(4, -7, 15, '#2f8a7a', 'none', true);
+          lantern(30, 1, 2.4, '#ff8a3a');
+          glows.push([30, 1, 0.8]);
+          // the boatwoman at the stern with her oar
+          person(-44, -9, 24, '#3a4a9a', 'non');
+          ctx.strokeStyle = '#c8a060';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          const sw = reduce ? 0 : Math.sin(T * 1.2 + t0) * 3;
+          ctx.moveTo(-38 + sw, -26);
+          ctx.lineTo(-56 - sw, 4);
+          ctx.stroke();
+          // poles and the strings of silk lanterns
+          ctx.strokeStyle = '#3e2414';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(-50, -12);
+          ctx.lineTo(-50, -40);
+          ctx.moveTo(52, -14);
+          ctx.lineTo(52, -44);
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,220,160,0.7)';
+          ctx.lineWidth = 0.5;
+          ctx.beginPath();
+          ctx.moveTo(-50, -40);
+          ctx.quadraticCurveTo(-26, -26, -2, -31);
+          ctx.quadraticCurveTo(26, -24, 52, -44);
+          ctx.stroke();
+          const cols = ['#ff3b3b', '#ffcf3a', '#ff8a2a', '#ff5fa8', '#c84aff', '#ff3b3b', '#ffcf3a', '#ff8a2a', '#ff5fa8'];
+          const pts: [number, number][] = [[-44, -35], [-36, -31.5], [-26, -30], [-15, -30.5], [-4, -31], [10, -29.5], [24, -29.5], [36, -33], [46, -39]];
+          pts.forEach(([lx, ly], j) => {
+            const swing = reduce ? 0 : Math.sin(T * 1.6 + j) * 0.6;
+            lantern(lx + swing, ly + 5, 3, cols[j]);
+            glows.push([lx + swing, ly + 5, 1]);
+          });
+        } else if (B.kind === 'thai') {
+          // baskets of fruit and flowers, a vendor in a wide ngob hat, a paddle
+          ctx.fillStyle = '#c8964a';
+          for (const bxx of [-22, -6, 10, 26]) {
+            ctx.beginPath();
+            ctx.ellipse(bxx, -6, 7, 2.6, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          const fruit = ['#ff9a2a', '#ffd24a', '#6ac04a', '#e53935', '#6a2a6a', '#ff6aa8', '#ffffff'];
+          let fi = 0;
+          for (const bxx of [-22, -6, 10, 26]) {
+            for (let j = 0; j < 7; j++) {
+              ctx.fillStyle = fruit[(fi++ + j) % fruit.length];
+              ctx.beginPath();
+              ctx.arc(bxx - 5 + (j % 4) * 3.2, -8 - (j > 3 ? 2.6 : 0.6), 1.7, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          // a small paper umbrella over the fruit
+          ctx.strokeStyle = '#3e2414';
+          ctx.lineWidth = 0.6;
+          ctx.beginPath();
+          ctx.moveTo(14, -8);
+          ctx.lineTo(14, -26);
+          ctx.stroke();
+          ctx.fillStyle = '#e8302a';
+          ctx.beginPath();
+          ctx.moveTo(2, -24);
+          ctx.quadraticCurveTo(14, -34, 26, -24);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,240,200,0.7)';
+          ctx.lineWidth = 0.4;
+          for (const u of [6, 10, 18, 22]) {
+            ctx.beginPath();
+            ctx.moveTo(14, -30);
+            ctx.lineTo(u, -24.6);
+            ctx.stroke();
+          }
+          person(-40, -5, 20, '#2a3a8a', 'ngob', true);
+          ctx.strokeStyle = '#c8a060';
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          const sw = reduce ? 0 : Math.sin(T * 1.4 + t0) * 4;
+          ctx.moveTo(-34 + sw, -14);
+          ctx.lineTo(-24 - sw, 6);
+          ctx.stroke();
+          lantern(48, -16, 2.4, '#ffb03a');
+          ctx.strokeStyle = '#3e2414';
+          ctx.beginPath();
+          ctx.moveTo(48, -8);
+          ctx.lineTo(48, -20);
+          ctx.stroke();
+          glows.push([48, -16, 0.8]);
+        } else {
+          // a small covered sampan with a single lantern
+          ctx.fillStyle = '#3e2414';
+          ctx.beginPath();
+          ctx.moveTo(-18, -7);
+          ctx.bezierCurveTo(-18, -24, 16, -24, 16, -7);
+          ctx.closePath();
+          ctx.fill();
+          person(-38, -8, 22, '#4a3a6a', 'non');
+          lantern(38, -16, 3.4, '#ffb03a');
+          glows.push([38, -16, 1]);
         }
-        ctx.fillStyle = '#efcaa8';
-        ctx.beginPath();
-        ctx.arc(gx0, gy0 - 13.5 * s1, 1.6 * s1, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#f2d890';
-        ctx.fillRect(gx0 - 2.8 * s1, gy0 - 15 * s1, 5.6 * s1, 0.8 * s1);
-        ctx.fillRect(gx0 - 1.5 * s1, gy0 - 16.6 * s1, 3 * s1, 1.8 * s1);
-        ctx.fillStyle = '#c62828';
-        ctx.fillRect(gx0 - 1.5 * s1, gy0 - 15.3 * s1, 3 * s1, 0.5 * s1);
-        ctx.strokeStyle = '#c89a5a';
-        ctx.lineWidth = Math.max(0.6, 0.8 * s1);
-        ctx.beginPath();
-        ctx.moveTo(gx0 + (4 + sway) * s1 * dir, gy0 - 11 * s1);
-        ctx.lineTo(gx0 - (10 - sway) * s1 * dir, gy0 + 8 * s1);
-        ctx.stroke();
+        ctx.restore();
+        // lantern glow, and its trail of light on the water
         ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = 0.8;
-        const [lx, ly] = W2(4, -12);
-        ctx.drawImage(fireGlow, lx - 5 * sc, ly - 5 * sc, 10 * sc, 10 * sc);
+        for (const [gx, gy, gs] of glows) {
+          const wx = px + gx * sc * k * B.dir;
+          const wy = py + gy * sc * k;
+          const fl = 0.75 + 0.25 * Math.sin(T * 7 + gx);
+          const R = 9 * sc * k * gs;
+          ctx.globalAlpha = 0.85 * fl;
+          ctx.drawImage(halo, wx - R, wy - R, R * 2, R * 2);
+          ctx.globalAlpha = 0.3 * fl;
+          ctx.drawImage(halo, wx - R * 0.6, py + 2 * sc, R * 1.2, R * 2.6);
+        }
         ctx.globalAlpha = 1;
       }
       // the Swiss flag on its pole, fluttering
@@ -1364,7 +1522,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         for (let i = 0; i < 2; i++) {
           const u = (T * 0.02 + i * 0.5) % 2;
           const t = u < 1 ? u : 2 - u;
-          const x = 1010 + t * 160;
+          const x = 1000 + t * 70;
           const y = 890 - Math.sin(t * Math.PI) * 10 - t * 6;
           person(x, y, 0.68, 26, coats[i + 2], skins[i + 1], '#1a1214', u < 1 ? 1 : -1, T * 5.5 + i * 2, clamp(Math.min(t, 1 - t) / 0.06));
         }
@@ -1457,7 +1615,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
 
       // petals: from the canopy, in depth (back, mid, out-of-focus front), on a swirling wind
       if (!reduce) {
-        const rate = ((ph ? 2.2 : 4.5) + blossom * (ph ? 7 : 12)) * (1 - closeP);
+        const rate = ((ph ? 2.2 : 4.5) + blossom * (ph ? 7 : 12)) * (1 - closeP) * 0.62;
         let n = rate * dt;
         while (n > 0) {
           if (Math.random() < n) {
@@ -1467,7 +1625,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           }
           n -= 1;
         }
-        if (Math.random() < dt * (0.25 + blossom * 1.2) * (1 - closeP)) addPetal(rand(-300, 320), rand(380, 560), 0.95, 0, true);
+        if (Math.random() < dt * (0.25 + blossom * 1.2) * (1 - closeP) * 0.6) addPetal(rand(-300, 320), rand(380, 560), 0.95, 0, true);
       }
       const wind = 4 + Math.sin(T / 2.3) * 6 + Math.max(0, Math.sin(T / 5.1)) * 8;
       for (let i = petals.length - 1; i >= 0; i--) {

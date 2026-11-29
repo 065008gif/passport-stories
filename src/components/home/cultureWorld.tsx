@@ -20,7 +20,10 @@
  *   fore      path, pier, water lanterns, framing       depth 1
  */
 import React from 'react';
-import { LandmarkDefs, LondonEye, EiffelTower, OperaHouse, OperaReflection, SwissVillage, CityBack, CityWaterfront, LeftShore, Colosseum, ColosseumBank, HanamiGarden } from './cultureLandmarks';
+import { DistantCity, LandmarkDefs, LondonEye, EiffelTower, OperaHouse, OperaReflection, SwissVillage, CityBack, CityWaterfront, LeftShore, Colosseum, ColosseumBank, HanamiGarden } from './cultureLandmarks';
+
+/** Distant city silhouettes behind the right skyline instead of the blue mountain range. */
+const FAR_CITY = true;
 
 /* ------------------------------ helpers ------------------------------ */
 export function rng(seed: number) {
@@ -412,8 +415,15 @@ export default function CultureWorld() {
 
       {/* ================= FAR ================= */}
       <g id="cw-far" data-depth="0.12">
-        <path d="M1020,615 L1090,540 L1130,556 L1200,486 L1240,520 L1290,470 L1330,505 L1520,452 L1570,480 L1620,430 L1700,470 L1780,440 L1900,480 L1900,615 Z" fill="#3d3488" />
-        <path d="M1200,486 L1216,502 L1206,506 L1196,498 Z M1290,470 L1304,486 L1292,490 L1282,482 Z M1620,430 L1640,450 L1626,454 L1612,446 Z M1520,452 L1536,466 L1522,470 Z" fill="#ffffff" />
+        {FAR_CITY ? (
+          <DistantCity />
+        ) : (
+          <>
+            {/* the old blue mountain range behind the city (set FAR_CITY to false to bring it back) */}
+            <path d="M1020,615 L1090,540 L1130,556 L1200,486 L1240,520 L1290,470 L1330,505 L1520,452 L1570,480 L1620,430 L1700,470 L1780,440 L1900,480 L1900,615 Z" fill="#3d3488" />
+            <path d="M1200,486 L1216,502 L1206,506 L1196,498 Z M1290,470 L1304,486 L1292,490 L1282,482 Z M1620,430 L1640,450 L1626,454 L1612,446 Z M1520,452 L1536,466 L1522,470 Z" fill="#ffffff" />
+          </>
+        )}
         <path d={ridge(-300, 1900, 560, 26, 640, 7, 60)} fill="url(#cw-ridge)" />
         <path d={ridge(-300, 1900, 560, 26, 560, 7, 60).replace(/ L\S+ Z$/, '').replace(/^M\S+ L/, 'M')} fill="none" stroke="#b9f0e0" strokeWidth="1.6" opacity=".35" />
         <rect x="-300" y="520" width="2200" height="120" fill="url(#cw-haze)" />
@@ -565,18 +575,6 @@ export default function CultureWorld() {
         {/* ---- the Colosseum on the right bank ---- */}
         <ColosseumBank />
         <Colosseum />
-        {/* the jetty at the foot of the hill */}
-        <g data-spot="jetty" className="cw-spot" transform="translate(-110 0)">
-          <path d="M1150,768 L1236,792 L1250,782 L1168,760 Z" fill="#a8704a" />
-          {[0, 1, 2, 3, 4, 5].map((k) => (
-            <path key={k} d={`M${1156 + k * 15},${766 + k * 4} L${1172 + k * 14},${760 + k * 4}`} stroke="#6a4430" strokeWidth="1.5" />
-          ))}
-          {[1158, 1196].map((x, k) => (
-            <rect key={x} x={x} y={770 + k * 10} width="5" height={18 + k * 4} fill="#5a3a2a" />
-          ))}
-          <rect x="1240" y="730" width="3" height="56" fill="#3a2a22" />
-          <HangingLantern x={1252} y={744} r={6} i={2} string={8} color="#ffb03a" />
-        </g>
         </g>
       </g>
 
