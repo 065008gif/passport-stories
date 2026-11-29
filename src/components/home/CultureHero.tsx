@@ -555,21 +555,31 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       // landmark labels: pinned to their landmark, brightest as it passes the middle of the screen
       {
         // shown while the camera is close in; they fade as it pulls back for the overview
-        const zoomed = clamp((c.s / path[path.length - 1].s - 1.25) / 0.3);
+        const ovS = path[path.length - 1].s;
+        const maxS = path.reduce((m, q) => Math.max(m, q.s), ovS);
+        // relative to this device's own zoom range (phones zoom in much less than desktops)
+        const rel = maxS > ovS * 1.01 ? (c.s / ovS - 1) / (maxS / ovS - 1) : 1;
+        const zoomed = clamp((rel - 0.5) / 0.3);
         const story = clamp(Ps / 0.03) * zoomed * (1 - closeP);
         LABELS.forEach((L, i) => {
           const node = labelEls.current[i];
           if (!node) return;
-          const x = sx(L.x, L.d);
+          let x = sx(L.x, L.d);
           const y = sy(L.y, L.d);
-          const off = Math.hypot((x - vw / 2) / (vw * 0.42), (y - vh * 0.5) / (vh * 0.75));
+          const narrow = vw < 700;
+          const off = Math.hypot((x - vw / 2) / (vw * (narrow ? 0.85 : 0.42)), (y - vh * 0.5) / (vh * (narrow ? 0.9 : 0.75)));
           const v = story * clamp(1.25 - off * 1.25);
           const o = v.toFixed(3);
           if (node.dataset.o !== o) {
             node.dataset.o = o;
             node.style.opacity = o;
           }
-          if (v > 0.001) node.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%) scale(${(0.92 + v * 0.08).toFixed(3)})`;
+          if (v > 0.001) {
+            // keep the whole label on screen (phones are narrow)
+            const half = (node.offsetWidth || 160) / 2 + 8;
+            x = Math.min(vw - half, Math.max(half, x));
+            node.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%) scale(${(0.92 + v * 0.08).toFixed(3)})`;
+          }
         });
       }
       setVar('--start', (1 - smooth(clamp(Ps / 0.03))).toFixed(3));
