@@ -1040,7 +1040,7 @@ export function HanamiGarden() {
     const x = -280 + r() * 840;
     const y = 784 + r() * 150 + Math.max(0, (x - 460) * 0.12);
     return { x, y, s: 1.2 + r() * 1.4, c: ['#ffd0e4', '#ffffff', '#ff8ac0', '#ffe27a', '#c8a8ff'][i % 5] };
-  }).filter((f) => !(f.x > 50 && f.x < 420 && f.y < 830) && f.x < 400 + (f.y - 760) * 0.55);
+  }).filter((f) => !(f.x > 110 && f.x < 480 && f.y < 830) && f.x < Math.min(470 + (f.y - 760) * 0.6, 748 - (f.y - 772) * 1.213 - 10));
   return (
     <g data-spot="tea" className="cw-spot cw-tea">
       {/* grass contours */}
@@ -1056,7 +1056,7 @@ export function HanamiGarden() {
       {/* azalea bushes */}
       {[
         [-250, 742, 26, '#ff5fa2'],
-        [396, 772, 18, '#ff8ac0'],
+        [470, 774, 18, '#ff8ac0'],
         [-120, 740, 16, '#ff9ad0'],
         [-40, 916, 16, '#ff6fae'],
       ].map(([x, y, s, c], i) => {
@@ -1072,7 +1072,6 @@ export function HanamiGarden() {
           </g>
         );
       })}
-      <g transform="translate(-62 0)">
       {/* the picnic mat */}
       <path d="M146,766 L428,752 L470,806 L112,824 Z" fill="#1b0c24" opacity=".28" transform="translate(4 6)" />
       <path d="M146,766 L428,752 L470,806 L112,824 Z" fill="url(#lm-gingham)" />
@@ -1112,16 +1111,15 @@ export function HanamiGarden() {
       <path d="M400,786 L442,784 L438,806 L404,808 Z" fill="url(#lm-weave)" />
       <path d="M400,786 L442,784" stroke="#e8b878" strokeWidth="1.4" />
       <path d="M402,792 L441,790" stroke="#c43a5a" strokeWidth="2.4" opacity=".85" />
-      </g>
       {/* the party */}
       <Sitter x={-36} y={776} h={46} l={LOOKS.kimonoBlue} facing={-1} hold="cup" />
       <Sitter x={36} y={766} h={48} l={LOOKS.kimonoTeal} hold="cup" />
-      <Sitter x={144} y={796} h={56} l={LOOKS.kimonoPink} hold="pot" />
-      <Sitter x={314} y={788} h={54} l={LOOKS.yukata} facing={-1} hold="cup" />
-      <Sitter x={244} y={818} h={50} l={LOOKS.kimonoWhite} hold="dango" />
+      <Sitter x={206} y={796} h={56} l={LOOKS.kimonoPink} hold="pot" />
+      <Sitter x={376} y={788} h={54} l={LOOKS.yukata} facing={-1} hold="cup" />
+      <Sitter x={306} y={818} h={50} l={LOOKS.kimonoWhite} hold="dango" />
       <Person x={-180} y={742} h={70} l={LOOKS.kimonoViolet} parasol="#e53935" />
-      <Person x={410} y={826} h={70} l={LOOKS.kimonoOrange} pose="point" facing={-1} />
-      <Person x={434} y={836} h={44} l={LOOKS.kimonoBlue} pose="wave" />
+      <Person x={480} y={826} h={70} l={LOOKS.kimonoOrange} pose="point" facing={-1} />
+      <Person x={506} y={834} h={44} l={LOOKS.kimonoBlue} pose="wave" />
       {/* wildflowers */}
       {flowers.map((f, i) => (
         <g key={i}>

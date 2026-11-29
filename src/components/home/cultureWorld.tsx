@@ -502,8 +502,8 @@ export default function CultureWorld() {
       <g id="cw-banks" data-depth="0.68">
         <g id="cw-bank-l">
         {/* ---- left bank: blossom tree and tea (Japan) ---- */}
-        <path d="M-300,656 L-60,650 Q190,632 300,662 Q384,696 428,756 Q462,818 474,870 Q482,910 490,960 L-300,960 Z" fill="url(#cw-ground-l)" />
-        <path d="M-300,658 L-60,652 Q190,634 300,664 Q384,698 428,758 Q462,820 474,872 Q482,912 490,960" fill="none" stroke="#b8f0c8" strokeWidth="2.5" opacity=".55" />
+        <path d="M-300,716 L-60,710 Q200,694 380,722 Q462,742 500,782 Q534,826 548,872 Q556,910 562,960 L-300,960 Z" fill="url(#cw-ground-l)" />
+        <path d="M-300,718 L-60,712 Q200,696 380,724 Q462,744 500,784 Q534,828 548,874 Q556,912 562,960" fill="none" stroke="#b8f0c8" strokeWidth="2.5" opacity=".55" />
         <g data-spot="blossom" className="cw-spot" transform="translate(-280 0)">
           {/* trunk and branches */}
           <path d="M262,830 C270,760 250,700 286,640 C300,612 296,580 300,548 L316,548 C318,590 322,620 312,650 C290,712 302,770 300,830 Z" fill="url(#cw-trunk)" />

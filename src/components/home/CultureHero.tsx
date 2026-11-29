@@ -130,7 +130,7 @@ const LIGHTS: { x: number; y: number; d: number; r: number; c: 0 | 1; ry: number
 
 /* warm pools of light on the ground: [x, y, depth, rx, ry] */
 const POOLS: [number, number, number, number, number][] = [
-  [140, 790, 0.68, 340, 100],
+  [200, 800, 0.68, 380, 90],
   [800, 840, 1, 190, 100],
   [1100, 772, 0.68, 100, 34],
   [800, 604, 0.42, 200, 44],
@@ -144,7 +144,7 @@ const POOLS: [number, number, number, number, number][] = [
 /* where the water shows, in world units (between the banks, around the path) */
 const WATER: [number, number][] = [
   [-300, 618], [1900, 618], [1900, 688], [1720, 690], [1560, 692], [1420, 696], [1340, 702], [1220, 712], [1150, 730], [1100, 760], [1080, 820], [1040, 862], [992, 888], [900, 820], [852, 772], [748, 772], [700, 820], [648, 858],
-  [600, 894], [556, 930], [520, 960], [490, 960], [482, 910], [474, 870], [462, 818], [428, 756], [380, 698], [300, 662], [200, 646], [-60, 652], [-300, 658],
+  [600, 894], [560, 930], [548, 872], [534, 824], [500, 782], [462, 742], [380, 722], [200, 698], [-60, 710], [-300, 716],
 ];
 
 export default function CultureHero({ onPick }: { onPick?: (slug: string) => void }) {
@@ -412,7 +412,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
     let nextShoot = 2;
 
     // the top edge of the green bank, left of the water (world units)
-    const bankTop = (x: number) => (x < 200 ? 650 - (x + 300) * 0.036 : x < 420 ? 632 + (x - 200) * 0.127 : 660 + (x - 420) * 0.27);
+    const bankTop = (x: number) => (x < 200 ? 716 - (x + 300) * 0.034 : x < 380 ? 699 + (x - 200) * 0.13 : 722 + (x - 380) * 0.5);
     const petals: Petal[] = [];
     const addPetal = (x: number, y: number, d: number, kick = 0, blur = false) => {
       if (petals.length > 520) return;
@@ -452,7 +452,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
     });
 
     const flies: Fly[] = Array.from({ length: reduce ? 0 : phone() ? 18 : 34 }, (_, i) => ({
-      x: i < 24 ? rand(1200, 1880) : rand(-20, 420),
+      x: i < 24 ? rand(1200, 1880) : rand(-20, 500),
       y: i < 24 ? rand(610, 900) : rand(600, 820),
       vx: rand(-8, 8),
       vy: rand(-6, 6),
@@ -1229,7 +1229,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         puffT -= dt;
         if (puffT < 0) {
           puffT = 0.14;
-          puffs.push({ x: 222 + rand(-3, 3), y: 750, t: 0, d: 0.68, s: 1 });
+          puffs.push({ x: 284 + rand(-3, 3), y: 750, t: 0, d: 0.68, s: 1 });
           if (Math.random() < 0.45) {
             const [cx2, cy2] = LM.village.chimneys[(Math.random() * LM.village.chimneys.length) | 0];
             puffs.push({ x: cx2 + rand(-1, 1), y: cy2 - 2, t: 0, d: 0.25, s: 0.36 });
