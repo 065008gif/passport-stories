@@ -173,7 +173,7 @@ const LIGHTS: { x: number; y: number; d: number; r: number; c: 0 | 1; ry: number
     [960, 862, 0.95],
   ] as const).map(([x, y, r]) => ({ x, y, d: 1, r, c: 1 as const, ry: 0, rl: 0 })),
   // a soft golden glow from the hearts of the two lotus flowers, reflected faintly
-  ...FLOWERS.filter((f) => f.kind === 'lotus').map((f) => ({ x: f.x, y: f.y - 8 * f.s, d: 1, r: f.s * 0.2, c: 1 as const, ry: f.y + 8 * f.s, rl: 16 * f.s })),
+  ...FLOWERS.filter((f) => f.kind === 'lotus' && false).map((f) => ({ x: f.x, y: f.y - 8 * f.s, d: 1, r: f.s * 0.2, c: 1 as const, ry: f.y + 8 * f.s, rl: 16 * f.s })),
 ];
 
 /* warm pools of light on the ground: [x, y, depth, rx, ry] */
@@ -385,6 +385,9 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
     const steamSp = radial(32, [[0, 'rgba(255,250,245,0.7)'], [0.6, 'rgba(255,240,235,0.25)'], [1, 'rgba(255,240,235,0)']]);
     const haloViolet = radial(64, [[0, 'rgba(240,220,255,1)'], [0.22, 'rgba(180,130,255,0.6)'], [1, 'rgba(120,70,255,0)']]);
     const haloTeal = radial(64, [[0, 'rgba(220,255,255,1)'], [0.22, 'rgba(90,220,255,0.6)'], [1, 'rgba(40,140,255,0)']]);
+    const auraRose = radial(64, [[0, 'rgba(255,40,170,0.9)'], [0.4, 'rgba(255,30,150,0.35)'], [1, 'rgba(255,0,120,0)']]);
+    const auraViolet = radial(64, [[0, 'rgba(160,60,255,0.9)'], [0.4, 'rgba(140,40,255,0.35)'], [1, 'rgba(110,0,255,0)']]);
+    const auraCyan = radial(64, [[0, 'rgba(0,210,255,0.85)'], [0.4, 'rgba(0,170,255,0.3)'], [1, 'rgba(0,120,255,0)']]);
     const pinkBloom = radial(128, [[0, 'rgba(255,120,190,0.55)'], [0.45, 'rgba(255,90,170,0.2)'], [1, 'rgba(255,60,150,0)']]);
     const sparkle = mk(32, 32, (g) => {
       const grd = g.createRadialGradient(16, 16, 0, 16, 16, 16);
@@ -497,7 +500,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
     };
     // twinkles in the blossom canopy
     const TS = LM.treeScale;
-    const tw = (x: number, y: number) => [x * TS, 830 + (y - 830) * TS] as const;
+    const tw = (x: number, y: number) => [x * TS - 60, 830 + (y - 830) * TS] as const;
     const canopy0 = [
       [-130, 470, 92, 70],
       [-20, 405, 120, 86],
@@ -1179,10 +1182,10 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           ctx.bezierCurveTo(tx - px * w * 0.5 - dx * len * 0.18, ty - py * w * 0.5 - dy * len * 0.18, bx - px * w + dx * len * 0.3, by - py * w + dy * len * 0.3, bx, by);
           ctx.fill();
           // the petal's edge, lit from within
-          ctx.strokeStyle = 'rgba(255,200,250,0.95)';
+          ctx.strokeStyle = 'rgba(255,60,190,0.9)';
           ctx.lineWidth = 0.75;
           ctx.stroke();
-          ctx.strokeStyle = 'rgba(255,240,250,0.55)';
+          ctx.strokeStyle = 'rgba(255,120,220,0.5)';
           ctx.lineWidth = 0.35;
           ctx.beginPath();
           ctx.moveTo(bx + dx * len * 0.15, by + dy * len * 0.15);
@@ -1237,10 +1240,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           [-1.0, -0.66, -0.3, 0.3, 0.66, 1.0].forEach((a) => petal(0, -2, a + tw, 17, 4.8, deep, mid));
           // a warm golden glow in the heart
           ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = 0.45;
-          ctx.drawImage(halo, -14, -26, 28, 28);
-          ctx.globalAlpha = 0.25;
-          ctx.drawImage(starBig, -6, -16, 12, 12);
+
           ctx.globalCompositeOperation = 'source-over';
           ctx.globalAlpha = 1;
           // inner cup, seed pod with stamens, then the front petals curling over it
@@ -1313,19 +1313,18 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           ctx.globalCompositeOperation = 'lighter';
           // a faint magical glow on the water around the flower, and a golden trail of reflected light
           // a vivid coloured aura: rose, violet, or electric cyan for the lilies
-          const aura = F.kind === 'lotus' ? (i === 0 ? pinkBloom : haloViolet) : haloTeal;
+          const aura = F.kind === 'lotus' ? (i === 0 ? auraRose : auraViolet) : auraCyan;
           ctx.globalAlpha = 0.95 * pulse;
           ctx.drawImage(aura, px - 50 * k, py - 34 * k, 100 * k, 60 * k);
           ctx.drawImage(aura, px - 30 * k, py - 30 * k, 60 * k, 42 * k);
           ctx.globalAlpha = 0.6 * pulse;
           ctx.drawImage(pinkBloom, px - 30 * k, py - 26 * k, 60 * k, 40 * k);
-          ctx.globalAlpha = 0.35 * pulse;
-          ctx.drawImage(halo, px - 10 * k, py + 2 * k, 20 * k, 52 * k);
+
           // sparks circling the flower
           for (let sp = 0; sp < 6; sp++) {
             const ang = T * (0.6 + sp * 0.07) + sp * 1.05 + i;
             const twk = Math.pow(Math.max(0, Math.sin(T * 3 + sp * 2.1 + i)), 3);
-            if (twk < 0.05) continue;
+            if (twk < 2) continue; // no white sparks
             ctx.globalAlpha = twk * 0.35;
             const ss = (2.6 + (sp % 3)) * k;
             ctx.drawImage(starDot, px + Math.cos(ang) * 26 * k - ss, py - 10 * k + Math.sin(ang) * 9 * k - ss, ss * 2, ss * 2);
