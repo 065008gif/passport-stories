@@ -72,6 +72,8 @@ const CLOSE_AT = 0.55;
 const AURORA = true;
 /** The mountain now stands on the left (peak moved from x 1602 to 400); the aurora moves with it, unchanged. */
 const AURORA_SHIFT = -1202;
+/** firework colour pairs: gold, rose, violet, ice, emerald, coral */
+const FW_PAL: [string, string][] = [['#ffd86a', '#fff6d0'], ['#ff5fa8', '#ffd0ea'], ['#b48cff', '#ffffff'], ['#6ae8ff', '#e8fbff'], ['#5cf0a0', '#e8fff0'], ['#ff8a4a', '#ffe0a0']];
 
 function cameraAt(P: number, path: Shot[]) {
   if (P <= path[0].p) return path[0];
@@ -102,16 +104,18 @@ const LIGHTS: { x: number; y: number; d: number; r: number; c: 0 | 1; ry: number
   // street lamps on the city waterfront, reflected in the lake
   ...LM.lamps.map((x) => ({ x, y: 579, d: 0.25, r: 0.26, c: 1 as const, ry: 616, rl: 30 })),
   // the Eiffel Tower (gold), the London Eye (lavender), the Opera House (pearl sails, warm base)
-  { x: LM.eiffel.x, y: 490, d: 0.25, r: 0.8, c: 1, ry: 618, rl: 60 },
+  { x: LM.eiffel.x, y: 490, d: 0.25, r: 0.9, c: 1, ry: 618, rl: 130 },
   { x: LM.eye.x, y: LM.eye.y, d: 0.25, r: 1.35, c: 1, ry: 618, rl: 90, tint: 'v' },
-  { x: LM.opera.x, y: 548, d: 0.25, r: 0.85, c: 1, ry: 0, rl: 0, tint: 'v' },
-  { x: LM.opera.x0, y: 594, d: 0.25, r: 0.4, c: 1, ry: 616, rl: 44 },
-  { x: LM.opera.x0 + 80, y: 593, d: 0.25, r: 0.4, c: 1, ry: 616, rl: 44 },
-  { x: LM.opera.x0 + 160, y: 592, d: 0.25, r: 0.4, c: 1, ry: 616, rl: 40 },
+  { x: LM.opera.x, y: 540, d: 0.25, r: 0.95, c: 1, ry: 0, rl: 0, tint: 'v' },
+  { x: LM.opera.x - 70, y: 594, d: 0.25, r: 0.4, c: 1, ry: 616, rl: 60 },
+  { x: LM.opera.x + 10, y: 593, d: 0.25, r: 0.45, c: 1, ry: 616, rl: 64 },
+  { x: LM.opera.x + 90, y: 592, d: 0.25, r: 0.4, c: 1, ry: 616, rl: 56 },
+  // the gondola's lantern
+  { x: LM.gondola.x + 4, y: LM.gondola.y - 12, d: 0.42, r: 0.3, c: 1, ry: LM.gondola.y + 2, rl: 22 },
   // windows in the Swiss village
   ...LM.village.chalets.flatMap(([x, y, w]) => [-0.25, 0.25].map((f) => ({ x: x + f * w, y: y - w * 0.62 * 0.86 + 3, d: 0.25, r: 0.18, c: 1 as const, ry: 0, rl: 0 }))),
   // the Colosseum's lit arcades and the lamps on its path
-  ...([1330, 1400, 1470] as const).map((x) => ({ x, y: 790, d: 0.68, r: 0.7, c: 1 as const, ry: 0, rl: 0 })),
+  ...([1320, 1400, 1480] as const).map((x) => ({ x, y: 840, d: 0.68, r: 0.75, c: 1 as const, ry: 0, rl: 0 })),
   ...LM.coloLamps.map(([x, y]) => ({ x, y: y - 20, d: 0.68, r: 0.35, c: 1 as const, ry: 0, rl: 0 })),
   { x: 1142, y: 744, d: 0.68, r: 0.6, c: 1, ry: 770, rl: 34 },
   ...([
@@ -137,8 +141,9 @@ const POOLS: [number, number, number, number, number][] = [
   [LM.opera.x, 596, 0.25, 170, 8],
   [478, 588, 0.25, 110, 10],
   [1600, 598, 0.25, 360, 10],
-  [LM.colosseum.x, 880, 0.68, 260, 40],
-  [1150, 894, 0.68, 150, 22],
+  [LM.colosseum.x, 876, 0.68, 280, 50],
+  [1150, 890, 0.68, 120, 22],
+  [1500, 712, 0.68, 380, 14],
 ];
 
 /* where the water shows, in world units (between the banks, around the path) */
@@ -462,8 +467,10 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
     const mists = Array.from({ length: 0 }, (_, i) => ({ x: rand(980, 1720), y: 628 + (i % 4) * 16 + rand(-6, 6), w: rand(260, 440), h: rand(30, 52), v: rand(5, 13), d: 0.6 }));
     const puffs: Puff[] = [];
     let puffT = 0;
-    const fws: { x: number; y: number; px: number; py: number; vx: number; vy: number; life: number; c: string }[] = [];
-    let fwT = 1.2;
+    const fws: { x: number; y: number; px: number; py: number; vx: number; vy: number; life: number; c: string; s: number; drag: number; g: number; crackle?: boolean }[] = [];
+    const rockets: { x: number; y: number; tx: number; ty: number; t: number; kind: number; pal: number }[] = [];
+    const flashes: { x: number; y: number; life: number; c: string }[] = [];
+    let fwT = 0.6;
     const rings: Ring[] = [];
 
     /* ------------------------------ camera ------------------------------ */
@@ -976,21 +983,60 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         ctx.drawImage(halo, sx(C.x - C.a * 0.55, 0.68) - C.a * 0.7 * sc, sy(C.y + C.h * 0.9, 0.68) - C.h * 0.5 * sc, C.a * 1.4 * sc, C.h * sc);
         ctx.drawImage(halo, sx(C.x, 0.68) - C.a * 0.6 * sc, sy(C.y + C.b + C.h * 0.6, 0.68) - C.h * 0.5 * sc, C.a * 1.2 * sc, C.h * sc);
       }
-      // fireworks over the Eiffel Tower: a burst every few seconds, never all at once
+      // fireworks over Paris and London: rockets climb on glittering trails and open into big bright bursts
+      // (peonies, gold willows, ringed chrysanthemums, crackling glitter), sometimes two or three at once
       if (!reduce) {
         fwT -= dt;
         if (fwT < 0) {
-          fwT = 1.4 + Math.random() * 2.2;
-          const pal = [['#ffd86a', '#fff3c0'], ['#ff7ab8', '#ffd0e8'], ['#b8a0ff', '#ffffff'], ['#7ae8ff', '#e8fbff'], ['#ffb040', '#ffe6a0']][(Math.random() * 5) | 0];
-          const bxw = LM.eiffel.x + rand(-120, 120);
-          const byw = rand(200, 300);
-          const n = 40 + ((Math.random() * 16) | 0);
-          for (let i = 0; i < n; i++) {
-            const ang = (i / n) * Math.PI * 2 + Math.random() * 0.1;
-            const v = rand(46, 70);
-            fws.push({ x: bxw, y: byw, px: bxw, py: byw, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, life: 1, c: pal[i % 2] });
+          const volley = Math.random() < 0.35 ? 2 + ((Math.random() * 2) | 0) : 1;
+          fwT = volley > 1 ? 2.6 + Math.random() * 1.6 : 0.9 + Math.random() * 1.3;
+          for (let v = 0; v < volley; v++) {
+            const tx = rand(1120, 1720);
+            rockets.push({ x: tx + rand(-30, 30), y: 600, tx, ty: rand(150, 300), t: -v * 0.25, kind: (Math.random() * 4) | 0, pal: (Math.random() * FW_PAL.length) | 0 });
           }
         }
+      }
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i];
+        r.t += dt;
+        if (r.t < 0) continue;
+        const u = Math.min(1, r.t / 1.1);
+        const e = 1 - Math.pow(1 - u, 2.2);
+        const x = r.x + (r.tx - r.x) * e;
+        const y = 600 + (r.ty - 600) * e;
+        // the rising trail
+        ctx.globalAlpha = 0.9;
+        ctx.strokeStyle = '#ffe6b0';
+        ctx.lineWidth = Math.max(0.8, 1.1 * sc);
+        ctx.beginPath();
+        ctx.moveTo(sx(x, 0.2), sy(y, 0.2));
+        ctx.lineTo(sx(x - (r.tx - r.x) * 0.04, 0.2), sy(y + 22, 0.2));
+        ctx.stroke();
+        if (Math.random() < 0.6) fws.push({ x: x + rand(-1, 1), y: y + rand(2, 10), px: x, py: y, vx: rand(-4, 4), vy: rand(4, 14), life: 0.45, c: '#ffd890', s: 0.6, drag: 2, g: 10 });
+        if (u >= 1) {
+          rockets.splice(i, 1);
+          const [c1, c2] = FW_PAL[r.pal];
+          flashes.push({ x: r.tx, y: r.ty, life: 1, c: c1 });
+          const n = r.kind === 3 ? 90 : 72;
+          for (let k = 0; k < n; k++) {
+            const ang = (k / n) * Math.PI * 2 + Math.random() * 0.08;
+            let sp = rand(88, 124);
+            if (r.kind === 2 && k % 2) sp *= 0.55; // a ring inside the ring
+            const willow = r.kind === 1;
+            fws.push({ x: r.tx, y: r.ty, px: r.tx, py: r.ty, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: willow ? 1.6 : 1.15, c: willow ? '#ffd27a' : k % 3 === 0 ? c2 : c1, s: willow ? 0.9 : 1.15, drag: willow ? 1.9 : 1.5, g: willow ? 26 : 16, crackle: r.kind === 3 });
+          }
+        }
+      }
+      for (let i = flashes.length - 1; i >= 0; i--) {
+        const f = flashes[i];
+        f.life -= dt * 2.2;
+        if (f.life <= 0) {
+          flashes.splice(i, 1);
+          continue;
+        }
+        const R = 120 * sc;
+        ctx.globalAlpha = f.life * 0.55;
+        ctx.drawImage(halo, sx(f.x, 0.2) - R, sy(f.y, 0.2) - R, R * 2, R * 2);
       }
       for (let i = fws.length - 1; i >= 0; i--) {
         const p = fws[i];
@@ -998,24 +1044,155 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         p.py = p.y;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
-        p.vx *= 1 - dt * 1.4;
-        p.vy = p.vy * (1 - dt * 1.4) + 14 * dt;
+        p.vx *= 1 - dt * p.drag;
+        p.vy = p.vy * (1 - dt * p.drag) + p.g * dt;
         p.life -= dt / 1.9;
         if (p.life <= 0) {
           fws.splice(i, 1);
           continue;
         }
-        const a = Math.pow(p.life, 1.3);
-        ctx.globalAlpha = a * 0.9;
+        const a = Math.min(1, p.life * 1.4);
+        const twinkle = p.crackle && p.life < 0.55 ? (Math.sin(T * 60 + i * 7) > 0 ? 1.4 : 0.2) : 1;
+        ctx.globalAlpha = Math.min(1, a * twinkle);
         ctx.strokeStyle = p.c;
-        ctx.lineWidth = Math.max(0.9, 1.2 * sc);
+        ctx.lineWidth = Math.max(0.9, 1.4 * sc * p.s);
         ctx.beginPath();
-        ctx.moveTo(sx(p.px - p.vx * 0.06, 0.2), sy(p.py - p.vy * 0.06, 0.2));
+        ctx.moveTo(sx(p.x - p.vx * 0.09, 0.2), sy(p.y - p.vy * 0.09, 0.2));
         ctx.lineTo(sx(p.x, 0.2), sy(p.y, 0.2));
         ctx.stroke();
-        ctx.globalAlpha = a * (0.6 + 0.4 * Math.sin(T * 30 + i));
-        const ss = 4.4 * Math.sqrt(sc);
+        const ss = 4.6 * Math.sqrt(sc) * p.s;
         ctx.drawImage(starDot, sx(p.x, 0.2) - ss, sy(p.y, 0.2) - ss, ss * 2, ss * 2);
+      }
+      // the gondola on the right of the lake: a slow drift, a gentle bob, the oar dipping
+      {
+        const G = LM.gondola;
+        const gx = G.x + (reduce ? 0 : Math.sin(T * 0.06) * 34);
+        const bob = reduce ? 0 : Math.sin(T * 1.3) * 0.7;
+        const dir = reduce ? 1 : Math.cos(T * 0.06) >= 0 ? 1 : -1;
+        const L2 = G.len / 2;
+        const W2 = (wx: number, wy: number) => [sx(gx + wx * dir, 0.42), sy(G.y + wy + bob, 0.42)] as const;
+        ctx.globalCompositeOperation = 'source-over';
+        const hull = (mirror: number, alpha: number) => {
+          ctx.globalAlpha = alpha;
+          const m = (wx: number, wy: number) => W2(wx, mirror * wy);
+          ctx.fillStyle = mirror > 0 ? '#120c1c' : 'rgba(30,20,50,1)';
+          ctx.beginPath();
+          let [px, py] = m(-L2 - 4, -12);
+          ctx.moveTo(px, py);
+          [[-L2 + 6, -1], [L2 - 8, -1], [L2 + 6, -14]].forEach(([wx, wy], k) => {
+            const [cxp, cyp] = m(k === 0 ? -L2 - 2 : k === 2 ? L2 + 2 : 0, k === 1 ? 3 : -1);
+            [px, py] = m(wx, wy);
+            ctx.quadraticCurveTo(cxp, cyp, px, py);
+          });
+          [px, py] = m(L2 - 6, -4);
+          ctx.lineTo(px, py);
+          [px, py] = m(-L2 + 8, -4);
+          ctx.quadraticCurveTo(...m(0, -2.6), px, py);
+          ctx.closePath();
+          ctx.fill();
+        };
+        // reflection and ripples first
+        hull(-1, 0.22);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = '#c8b8ff';
+        ctx.lineWidth = 0.8;
+        for (let k = 0; k < 3; k++) {
+          const ph = ((T * 0.5 + k / 3) % 1);
+          ctx.globalAlpha = 0.35 * (1 - ph);
+          const [rx, ry] = W2(0, 1);
+          ctx.beginPath();
+          ctx.ellipse(rx, ry, (L2 + 10 + ph * 30) * sc, (3 + ph * 4) * sc, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.globalCompositeOperation = 'source-over';
+        hull(1, 1);
+        ctx.strokeStyle = 'rgba(200,180,255,0.75)';
+        ctx.lineWidth = Math.max(0.7, 0.9 * sc);
+        ctx.beginPath();
+        ctx.moveTo(...W2(-L2 - 4, -12));
+        ctx.quadraticCurveTo(...W2(-L2 - 2, -1), ...W2(-L2 + 6, -1));
+        ctx.quadraticCurveTo(...W2(0, 3), ...W2(L2 - 8, -1));
+        ctx.quadraticCurveTo(...W2(L2 + 2, -1), ...W2(L2 + 6, -14));
+        ctx.stroke();
+        // gold trim along the gunwale, the ferro at the bow, the curl at the stern
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = '#ffcf6a';
+        ctx.lineWidth = Math.max(0.6, 0.7 * sc);
+        ctx.beginPath();
+        ctx.moveTo(...W2(-L2 + 6, -4.4));
+        ctx.quadraticCurveTo(...W2(0, -3), ...W2(L2 - 6, -4.4));
+        ctx.stroke();
+        ctx.strokeStyle = '#e8e4f4';
+        ctx.lineWidth = Math.max(0.8, 1 * sc);
+        ctx.beginPath();
+        ctx.moveTo(...W2(L2 + 5, -13));
+        ctx.lineTo(...W2(L2 + 6, -19));
+        for (const yy of [-14, -16, -18]) {
+          ctx.moveTo(...W2(L2 + 5.5, yy));
+          ctx.lineTo(...W2(L2 + 1.5, yy));
+        }
+        ctx.stroke();
+        // passengers under a lantern, seated in the middle
+        const gk = sc * (G.len / 86);
+        const seat = (wx: number, coat: string) => {
+          const [bx, byy] = W2(wx, -5);
+          const sc = gk;
+          ctx.fillStyle = coat;
+          ctx.beginPath();
+          ctx.ellipse(bx, byy - 3 * sc, 2.4 * sc, 3.4 * sc, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#efcaa8';
+          ctx.beginPath();
+          ctx.arc(bx, byy - 7.4 * sc, 1.5 * sc, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#2a1a14';
+          ctx.beginPath();
+          ctx.arc(bx, byy - 7.9 * sc, 1.5 * sc, Math.PI, Math.PI * 2);
+          ctx.fill();
+        };
+        ctx.fillStyle = '#7a2a3a';
+        ctx.beginPath();
+        const [sx0, sy0] = W2(-8, -4.6);
+        ctx.ellipse(sx0 + 4 * sc * dir, sy0, 13 * sc, 2 * sc, 0, 0, Math.PI * 2);
+        ctx.fill();
+        seat(-14, '#e0407a');
+        seat(-4, '#3a62c8');
+        // the gondolier at the stern: striped shirt, straw hat, the long oar
+        const [gx0, gy0] = W2(-L2 + 12, -4.5);
+        const s1 = sc * (G.len / 86);
+        const sway = reduce ? 0 : Math.sin(T * 1.1) * 1.4;
+        ctx.strokeStyle = '#1a1424';
+        ctx.lineWidth = Math.max(0.9, 1.2 * s1);
+        ctx.beginPath();
+        ctx.moveTo(gx0 - 1.2 * s1, gy0);
+        ctx.lineTo(gx0 - 0.6 * s1, gy0 - 6 * s1);
+        ctx.moveTo(gx0 + 1.2 * s1, gy0);
+        ctx.lineTo(gx0 + 0.6 * s1, gy0 - 6 * s1);
+        ctx.stroke();
+        for (let k = 0; k < 4; k++) {
+          ctx.fillStyle = k % 2 ? '#ffffff' : '#1e2a6a';
+          ctx.fillRect(gx0 - 2 * s1, gy0 - 6 * s1 - (k + 1) * 1.5 * s1, 4 * s1, 1.5 * s1);
+        }
+        ctx.fillStyle = '#efcaa8';
+        ctx.beginPath();
+        ctx.arc(gx0, gy0 - 13.5 * s1, 1.6 * s1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f2d890';
+        ctx.fillRect(gx0 - 2.8 * s1, gy0 - 15 * s1, 5.6 * s1, 0.8 * s1);
+        ctx.fillRect(gx0 - 1.5 * s1, gy0 - 16.6 * s1, 3 * s1, 1.8 * s1);
+        ctx.fillStyle = '#c62828';
+        ctx.fillRect(gx0 - 1.5 * s1, gy0 - 15.3 * s1, 3 * s1, 0.5 * s1);
+        ctx.strokeStyle = '#c89a5a';
+        ctx.lineWidth = Math.max(0.6, 0.8 * s1);
+        ctx.beginPath();
+        ctx.moveTo(gx0 + (4 + sway) * s1 * dir, gy0 - 11 * s1);
+        ctx.lineTo(gx0 - (10 - sway) * s1 * dir, gy0 + 8 * s1);
+        ctx.stroke();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.8;
+        const [lx, ly] = W2(4, -12);
+        ctx.drawImage(fireGlow, lx - 5 * sc, ly - 5 * sc, 10 * sc, 10 * sc);
+        ctx.globalAlpha = 1;
       }
       // the Swiss flag on its pole, fluttering
       {
@@ -1164,6 +1341,10 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           ctx.drawImage(haloCool, px1 - hh * 0.5, pyB - hh * 0.5, hh, hh * 0.7);
           ctx.globalCompositeOperation = 'source-over';
           ctx.globalAlpha = 1;
+          ctx.fillStyle = 'rgba(20,10,30,0.45)';
+          ctx.beginPath();
+          ctx.ellipse(px0 + w2 / 2, pyB + hh * 0.04, w2 * 0.55, hh * 0.08, 0, 0, Math.PI * 2);
+          ctx.fill();
           // wheels
           ctx.fillStyle = '#151020';
           for (const f of [0.2, 0.8]) {
@@ -1183,8 +1364,8 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         for (let i = 0; i < 2; i++) {
           const u = (T * 0.02 + i * 0.5) % 2;
           const t = u < 1 ? u : 2 - u;
-          const x = 1010 + t * 290;
-          const y = 890 - Math.sin(t * Math.PI) * 10 + t * 8;
+          const x = 1010 + t * 160;
+          const y = 890 - Math.sin(t * Math.PI) * 10 - t * 6;
           person(x, y, 0.68, 26, coats[i + 2], skins[i + 1], '#1a1214', u < 1 ? 1 : -1, T * 5.5 + i * 2, clamp(Math.min(t, 1 - t) / 0.06));
         }
         ctx.globalAlpha = 1;
