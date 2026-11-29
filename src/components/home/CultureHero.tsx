@@ -477,7 +477,6 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       if (petals.length > 520) return;
       // petals live only over the green bank: anything spawned above it starts just inside its top edge
       if (x > 545) return;
-      if (y < bankTop(x) + 4) y = bankTop(x) + 4 + Math.random() * 40;
       petals.push({
         x,
         y,
@@ -1963,14 +1962,13 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         while (n > 0) {
           if (Math.random() < n) {
             const dd = Math.random();
-            void dd;
-            const bx2 = rand(-260, 530);
-            addPetal(bx2, bankTop(bx2) + rand(4, 60), 0.68);
+            // from the blossom canopy, drifting down onto the bank
+            addPetal(...tw(rand(-220, 290), rand(380, 580)), dd < 0.25 ? 0.6 : 0.68);
           }
           n -= 1;
         }
         // a steady drift over the picnic carpet and the rest of the green bank
-        let m = rate * 0.55 * dt;
+        let m = rate * 0.15 * dt;
         while (m > 0) {
           if (Math.random() < m) {
             const bx = rand(120, 530);
@@ -2009,7 +2007,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           if (pe.x > 660) pe.life -= dt * 0.8;
           // never over the mountain or the Swiss houses: a petal drifting in front of them fades away at once
           // strictly over the green bank: a petal that drifts off it (above the top edge or past the shore) is gone
-          if (pe.y < bankTop(pe.x) + 2 || pe.x > 560) pe.life = 0;
+          if (pe.x > 560 || (pe.y < bankTop(pe.x) + 2 && pe.x > 330)) pe.life -= dt * 4;
         }
         const x = sx(pe.x, pe.d);
         const y = sy(pe.y, pe.d);
