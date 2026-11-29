@@ -20,25 +20,25 @@ function rnd(seed: number) {
 
 /* shared geometry (world units) */
 export const LM = {
-  eye: { x: 1150, y: 470, r: 74, caps: 36 },
-  eiffel: { x: 1574, base: 600, top: 368, w: 44 },
-  opera: { x: 1182, base: 660 },
-  supertrees: [
-    [1306, 598, 170, 36],
-    [1360, 596, 232, 46],
-    [1418, 598, 196, 40],
-    [1470, 598, 148, 31],
-  ] as [number, number, number, number][],
-  skyway: [
-    [1306, 528],
-    [1333, 536],
-    [1360, 522],
-    [1389, 534],
-    [1418, 524],
-  ] as [number, number][],
+  eye: { x: 1158, y: 460, r: 100, caps: 40 },
+  eiffel: { x: 1560, base: 600, top: 304, w: 56 },
+  opera: { x: 1390, x0: 1310, base: 586 },
+  village: {
+    chalets: [
+      [424, 590, 34],
+      [478, 582, 44],
+      [532, 584, 34],
+    ] as [number, number, number][],
+    chimneys: [
+      [431, 562],
+      [487, 548],
+      [538, 557],
+    ] as [number, number][],
+    flag: { x: 452, base: 588, top: 552 },
+  },
   // street lamps on the waterfront street
-  lamps: [1340, 1400, 1460, 1530, 1600, 1660, 1720, 1790, 1860],
-  road: { y: 600, x0: 1300, x1: 1960 },
+  lamps: [1540, 1600, 1660, 1720, 1790, 1860],
+  road: { y: 600, x0: 1496, x1: 1960 },
   colosseum: { x: 1420, y: 722, a: 150, b: 62, h: 84 },
   coloLamps: [
     [1080, 884],
@@ -47,17 +47,6 @@ export const LM = {
     [1790, 902],
   ] as [number, number][],
 };
-
-/* the quadratic Skyway curve, t in 0..1 over the whole walk */
-export function skywayAt(t: number) {
-  const P = LM.skyway;
-  const seg = Math.min(1, Math.floor(t * 2));
-  const u = t * 2 - seg;
-  const [a, b, c] = [P[seg * 2], P[seg * 2 + 1], P[seg * 2 + 2]];
-  const x = (1 - u) * (1 - u) * a[0] + 2 * (1 - u) * u * b[0] + u * u * c[0];
-  const y = (1 - u) * (1 - u) * a[1] + 2 * (1 - u) * u * b[1] + u * u * c[1];
-  return [x, y] as const;
-}
 
 export function LandmarkDefs() {
   return (
@@ -220,25 +209,25 @@ export function LondonEye() {
   return (
     <g data-spot="londoneye" className="cw-spot">
       {/* back stays */}
-      <path d={`M${x},${y} L${x + 52},600 M${x},${y} L${x + 34},600`} stroke="#c8baff" strokeWidth=".9" opacity=".55" />
+      <path d={`M${x},${y} L${x + r * 0.7},602 M${x},${y} L${x + r * 0.46},602`} stroke="#c8baff" strokeWidth=".9" opacity=".55" />
       {/* the wheel: soft light, cable spokes, a double rim joined by a truss */}
       <circle cx={x} cy={y} r={r} fill="none" stroke="#b08cff" strokeWidth="11" opacity=".18" />
       <circle cx={x} cy={y} r={r - 2} fill="#8a6ae0" opacity=".06" />
-      {Array.from({ length: 40 }, (_, k) => {
-        const a = (k / 40) * Math.PI * 2;
+      {Array.from({ length: 56 }, (_, k) => {
+        const a = (k / 56) * Math.PI * 2;
         return <line key={k} x1={x + Math.cos(a) * 5} y1={y + Math.sin(a) * 5} x2={x + Math.cos(a) * (r - 5)} y2={y + Math.sin(a) * (r - 5)} stroke="#ddd2ff" strokeWidth=".45" opacity=".7" />;
       })}
       <circle cx={x} cy={y} r={r} fill="none" stroke="url(#lm-eye-rim)" strokeWidth="2.6" />
       <circle cx={x} cy={y} r={r - 5} fill="none" stroke="#b8a6ff" strokeWidth="1.3" />
       <path d={truss.join(' ')} fill="none" stroke="#eee6ff" strokeWidth=".6" opacity=".85" />
       {/* the A-frame and hub */}
-      <path d={`M${x - 58},604 L${x - 52},604 L${x + 1},${y + 2} L${x - 2},${y - 1} Z`} fill="url(#lm-eye-leg)" />
-      <path d={`M${x - 30},604 L${x - 25},604 L${x + 2},${y + 3} L${x},${y} Z`} fill="url(#lm-eye-leg)" opacity=".85" />
+      <path d={`M${x - r * 0.84},604 L${x - r * 0.75},604 L${x + 1.5},${y + 3} L${x - 2.5},${y - 1.5} Z`} fill="url(#lm-eye-leg)" />
+      <path d={`M${x - r * 0.44},604 L${x - r * 0.37},604 L${x + 2.5},${y + 4} L${x},${y} Z`} fill="url(#lm-eye-leg)" opacity=".85" />
       {[0.3, 0.55, 0.78].map((f) => (
-        <line key={f} x1={x - 55 + 55 * (1 - f) * 0 + f * 55} y1={604 - f * (604 - y)} x2={x - 27.5 + f * 27.5} y2={604 - f * (604 - y)} stroke="#e8e0ff" strokeWidth=".8" opacity=".8" />
+        <line key={f} x1={x - r * 0.8 * (1 - f)} y1={604 - f * (604 - y)} x2={x - r * 0.4 * (1 - f)} y2={604 - f * (604 - y)} stroke="#e8e0ff" strokeWidth=".8" opacity=".8" />
       ))}
-      <circle cx={x} cy={y} r="6.5" fill="#efe8ff" stroke="#8a7ac8" strokeWidth="1.2" />
-      <circle cx={x} cy={y} r="2.6" fill="#ffffff" />
+      <circle cx={x} cy={y} r="8.5" fill="#efe8ff" stroke="#8a7ac8" strokeWidth="1.2" />
+      <circle cx={x} cy={y} r="3.4" fill="#ffffff" />
       {/* boarding pier */}
       <path d={`M${x - 16},${y + r + 3} L${x + 16},${y + r + 3} L${x + 20},${y + r + 9} L${x - 20},${y + r + 9} Z`} fill="#8e7cd0" />
       <path d={`M${x - 16},${y + r + 3} L${x + 16},${y + r + 3}`} stroke="#fff0c8" strokeWidth="1" />
@@ -248,69 +237,139 @@ export function LondonEye() {
 
 /* ================================ EIFFEL TOWER ================================ */
 export function EiffelTower() {
-  const { x: X, base: B, top: TOP, w: HW } = LM.eiffel;
-  const hw = (y: number) => 3 + HW * Math.pow((y - TOP) / (B - TOP), 1.9);
-  const pts: [number, number][] = [];
-  for (let y = TOP; y <= B; y += 6) pts.push([y, hw(y)]);
-  pts.push([B, hw(B)]);
-  const left = pts.map(([y, w]) => `L${(X - w).toFixed(1)},${y}`).join(' ');
-  const right = [...pts].reverse().map(([y, w]) => `L${(X + w).toFixed(1)},${y}`).join(' ');
-  const outline = `M${X},${TOP} ${left} L${X - 33},${B} C${X - 30},${B - 24} ${X - 21},${B - 44} ${X},${B - 49} C${X + 21},${B - 44} ${X + 30},${B - 24} ${X + 33},${B} ${right} Z`;
-  const edgeL = `M${X},${TOP} ${left}`;
-  const edgeR = `M${X},${TOP} ${[...pts].map(([y, w]) => `L${(X + w).toFixed(1)},${y}`).join(' ')}`;
-  // X-bracing between the levels
-  const bands: [number, number, number][] = [
-    [546, 600, 3],
-    [490, 536, 3],
-    [434, 482, 3],
-    [398, 436, 2],
-  ];
-  const braces: string[] = [];
-  bands.forEach(([y1, y2, n]) => {
-    for (let k = 0; k < n; k++) {
-      const a = y1 + ((y2 - y1) * k) / n;
-      const b = y1 + ((y2 - y1) * (k + 1)) / n;
-      braces.push(`M${X - hw(a)},${a} L${X + hw(b) * 0.98},${b} M${X + hw(a)},${a} L${X - hw(b) * 0.98},${b}`);
-    }
-  });
-  const plat = (y: number, ext: number, h: number) => {
+  const { x: X, base: B, top: TOP, w: W } = LM.eiffel;
+  const Ht = B - TOP;
+  const hw = (y: number) => 2.6 + W * Math.pow(Math.max(0, y - TOP) / Ht, 1.85);
+  const y1 = B - 0.2 * Ht; // first floor
+  const y2 = B - 0.41 * Ht; // second floor
+  const legW = (y: number) => hw(y) * 0.3 + 2.4;
+  const f = (n: number) => n.toFixed(1);
+  const ys = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, k) => a + ((b - a) * k) / n);
+  // a leg below the first floor: outer edge, then the inner edge back up (side -1 left, +1 right; k shrinks the back pair)
+  const leg = (side: number, k = 1, lift = 0) => {
+    const yy = ys(y1 + 4, B, 14);
+    const outer = yy.map((y) => `${f(X + side * hw(y) * k)},${f(y - lift)}`);
+    const inner = [...yy].reverse().map((y) => `${f(X + side * (hw(y) * k - legW(y) * k))},${f(y - lift)}`);
+    return `M${outer.join(' L')} L${inner.join(' L')} Z`;
+  };
+  const legLattice = (side: number) => {
+    const yy = ys(y1 + 6, B - 1, 16);
+    return yy
+      .map((y, i) => {
+        const o = X + side * hw(y);
+        const inr = X + side * (hw(y) - legW(y));
+        return `${i ? 'L' : 'M'}${f(i % 2 ? o : inr)},${f(y)}`;
+      })
+      .join(' ') + ' ' + yy.filter((_, i) => i % 2 === 0).map((y) => `M${f(X + side * hw(y))},${f(y)} L${f(X + side * (hw(y) - legW(y)))},${f(y)}`).join(' ');
+  };
+  // the grand arch between the front legs
+  const archL = X - (hw(B) - legW(B));
+  const archR = X + (hw(B) - legW(B));
+  const archTop = y1 + 12;
+  const arch = (o: number) => `M${f(archL + o)},${B} C${f(archL + o + 2)},${f(archTop + 20)} ${f(X - (archR - archL) * 0.25)},${f(archTop + o)} ${f(X)},${f(archTop + o)} C${f(X + (archR - archL) * 0.25)},${f(archTop + o)} ${f(archR - o - 2)},${f(archTop + 20)} ${f(archR - o)},${B}`;
+  // the middle section: two piers with the open window between them
+  const mid = ys(y2 + 2, y1 - 2, 12);
+  const midOuter = `M${mid.map((y) => `${f(X - hw(y))},${f(y)}`).join(' L')} L${[...mid].reverse().map((y) => `${f(X + hw(y))},${f(y)}`).join(' L')} Z`;
+  const winTop = y2 + 12;
+  const midWin = `M${f(X - hw(y1) * 0.42)},${f(y1 - 2)} L${f(X - hw(winTop) * 0.34)},${f(winTop + 8)} Q${f(X)},${f(winTop - 6)} ${f(X + hw(winTop) * 0.34)},${f(winTop + 8)} L${f(X + hw(y1) * 0.42)},${f(y1 - 2)} Z`;
+  const midLat = mid
+    .map((y, i) => {
+      const a = X - hw(y);
+      const b = X - hw(y) * 0.42;
+      return `${i ? 'L' : 'M'}${f(i % 2 ? a : b)},${f(y)}`;
+    })
+    .join(' ') + ' ' + mid.map((y, i) => `${i ? 'L' : 'M'}${f(i % 2 ? X + hw(y) : X + hw(y) * 0.42)},${f(y)}`).join(' ');
+  // the upper shaft: four piers rising together, braced in belts
+  const up = ys(TOP + 4, y2 - 2, 26);
+  const shaft = `M${up.map((y) => `${f(X - hw(y))},${f(y)}`).join(' L')} L${[...up].reverse().map((y) => `${f(X + hw(y))},${f(y)}`).join(' L')} Z`;
+  const slit = `M${up.slice(4).map((y) => `${f(X - hw(y) * 0.3)},${f(y)}`).join(' L')} L${[...up.slice(4)].reverse().map((y) => `${f(X + hw(y) * 0.3)},${f(y)}`).join(' L')} Z`;
+  const upLat = [-1, 1]
+    .map((side) => up.map((y, i) => `${i ? 'L' : 'M'}${f(X + side * hw(y) * (i % 2 ? 1 : 0.32))},${f(y)}`).join(' '))
+    .join(' ');
+  const belts = ys(TOP + 20, y2 - 8, 6).map((y) => `M${f(X - hw(y))},${f(y)} L${f(X + hw(y))},${f(y)}`).join(' ');
+  const deck = (y: number, ext: number, h: number, arches: boolean) => {
     const w = hw(y) + ext;
+    const n = Math.max(4, Math.round((w * 2) / 4.2));
     return (
       <g>
-        <rect x={X - w} y={y - h} width={w * 2} height={h} rx="1" fill="#6e3210" />
-        <rect x={X - w} y={y - h} width={w * 2} height={h * 0.35} fill="#ffe7a0" />
-        {Array.from({ length: Math.max(3, Math.round(w / 3)) }, (_, k) => (
-          <rect key={k} x={X - w + 2 + (k * (w * 2 - 4)) / Math.max(3, Math.round(w / 3))} y={y - h * 0.55} width="1.2" height={h * 0.35} fill="#ffd27a" />
-        ))}
+        <path d={`M${f(X - w)},${f(y)} L${f(X + w)},${f(y)} L${f(X + w - 2)},${f(y + 2.2)} L${f(X - w + 2)},${f(y + 2.2)} Z`} fill="#5a2408" opacity=".7" />
+        <rect x={X - w} y={y - h} width={w * 2} height={h} fill="url(#lm-eiffel)" />
+        <rect x={X - w} y={y - h} width={w * 2} height={h} fill="#7a3410" opacity=".35" />
+        {arches
+          ? Array.from({ length: n }, (_, k) => {
+              const ax = X - w + 1.6 + (k * (w * 2 - 3.2)) / n;
+              const aw = ((w * 2 - 3.2) / n) * 0.7;
+              return <path key={k} d={`M${f(ax)},${f(y - 1)} L${f(ax)},${f(y - h * 0.55)} Q${f(ax + aw / 2)},${f(y - h * 0.95)} ${f(ax + aw)},${f(y - h * 0.55)} L${f(ax + aw)},${f(y - 1)} Z`} fill="#ffe7a0" />;
+            })
+          : Array.from({ length: n }, (_, k) => <rect key={k} x={X - w + 1.6 + (k * (w * 2 - 3.2)) / n} y={y - h * 0.7} width="1.3" height={h * 0.45} fill="#ffe2a0" />)}
+        <path d={`M${f(X - w - 1)},${f(y - h)} L${f(X + w + 1)},${f(y - h)}`} stroke="#fff4cc" strokeWidth="1.1" />
+        <path d={`M${f(X - w - 1)},${f(y - h - 2.4)} L${f(X + w + 1)},${f(y - h - 2.4)}`} stroke="#ffe6a8" strokeWidth=".5" opacity=".8" />
       </g>
     );
   };
-  // Paris at the foot of the tower
   const blocks: [number, number, number][] = [
-    [X - 74, 20, 16],
-    [X + 56, 24, 20],
-    [X + 82, 22, 15],
+    [X + 66, 24, 20],
+    [X + 92, 22, 15],
+    [X - 96, 20, 16],
   ];
   return (
     <g data-spot="eiffel" className="cw-spot">
+      {/* a warm glow behind the ironwork */}
+      <path d={`M${f(X - hw(B) - 6)},${B} L${f(X)},${TOP - 30} L${f(X + hw(B) + 6)},${B} Z`} fill="#ffc45a" opacity=".07" />
       {/* the back pair of legs, seen through the arch */}
-      <path d={`M${X - 34},${B} L${X - 22},${B} Q${X - 14},${B - 30} ${X - 6},${B - 52} L${X - 14},${B - 54} Q${X - 24},${B - 30} ${X - 34},${B} Z M${X + 34},${B} L${X + 22},${B} Q${X + 14},${B - 30} ${X + 6},${B - 52} L${X + 14},${B - 54} Q${X + 24},${B - 30} ${X + 34},${B} Z`} fill="#8a3e12" opacity=".95" />
-      <path d={outline} fill="none" stroke="#ffcf6a" strokeWidth="10" opacity=".16" strokeLinejoin="round" />
-      <path d={outline} fill="url(#lm-eiffel)" />
-      <path d={outline} fill="url(#lm-lattice)" />
-      <path d={braces.join(' ')} stroke="#7a3410" strokeWidth=".9" opacity=".75" fill="none" />
-      <path d={braces.join(' ')} stroke="#fff2c0" strokeWidth=".35" opacity=".6" fill="none" transform="translate(.5 -.4)" />
-      {/* shaded right flank */}
-      <path d={`${edgeR} L${X},${B - 49} Z`} fill="#4a1c06" opacity=".16" />
-      <path d={`M${X - 33},${B} C${X - 30},${B - 24} ${X - 21},${B - 44} ${X},${B - 49} C${X + 21},${B - 44} ${X + 30},${B - 24} ${X + 33},${B}`} fill="none" stroke="#fff2b8" strokeWidth="1.6" />
-      {plat(544, 5, 8)}
-      {plat(488, 4, 6)}
-      {plat(396, 2, 5)}
-      <path d={edgeL} fill="none" stroke="#fff6d0" strokeWidth="1.2" opacity=".95" />
-      <path d={edgeR} fill="none" stroke="#ffe0a0" strokeWidth=".9" opacity=".6" />
-      <path d={`M${X},${TOP} L${X},${TOP - 15}`} stroke="#fff3c4" strokeWidth="1.8" strokeLinecap="round" />
-      <circle cx={X} cy={TOP - 15} r="1.6" fill="#ffffff" />
-      {/* Haussmann rooftops and the trees of the Champ de Mars */}
+      <path d={leg(-1, 0.66, 3)} fill="#7a3410" />
+      <path d={leg(1, 0.66, 3)} fill="#7a3410" />
+      {/* upper shaft */}
+      <path d={shaft} fill="url(#lm-eiffel)" />
+      <path d={slit} fill="#2a1438" opacity=".55" />
+      <path d={shaft} fill="url(#lm-lattice)" />
+      <path d={upLat} fill="none" stroke="#8a3c10" strokeWidth=".55" opacity=".85" />
+      <path d={belts} stroke="#ffe7a8" strokeWidth=".7" opacity=".85" />
+      {/* middle section */}
+      <path d={midOuter} fill="url(#lm-eiffel)" />
+      <path d={midWin} fill="#2a1438" opacity=".6" />
+      <path d={midOuter} fill="url(#lm-lattice)" />
+      <path d={midLat} fill="none" stroke="#8a3c10" strokeWidth=".7" opacity=".85" />
+      {/* the front legs, each a lattice truss */}
+      {[-1, 1].map((sd) => (
+        <g key={sd}>
+          <path d={leg(sd)} fill="url(#lm-eiffel)" />
+          <path d={leg(sd)} fill="url(#lm-lattice)" />
+          <path d={legLattice(sd)} fill="none" stroke="#8a3c10" strokeWidth=".75" opacity=".85" />
+          <path d={`M${ys(y1 + 4, B, 14).map((y) => `${f(X + sd * hw(y))},${f(y)}`).join(' L')}`} fill="none" stroke={sd < 0 ? '#fff6d0' : '#ffd27a'} strokeWidth={sd < 0 ? 1.3 : 0.9} />
+          <rect x={X + sd * hw(B) - (sd < 0 ? 0 : legW(B))} y={B - 4} width={legW(B)} height="4" fill="#6a2c0c" />
+        </g>
+      ))}
+      {/* the grand arch */}
+      <path d={arch(0)} fill="none" stroke="#ffe7a8" strokeWidth="1.6" />
+      <path d={arch(4)} fill="none" stroke="#d88a2a" strokeWidth="1" />
+      {Array.from({ length: 15 }, (_, k) => {
+        const t = (k + 1) / 16;
+        const ang = Math.PI * t;
+        const rx = (archR - archL) / 2;
+        const cxA = (archR + archL) / 2;
+        const ry = B - archTop;
+        const px = cxA - Math.cos(ang) * rx;
+        const py = B - Math.sin(ang) * ry;
+        return <path key={k} d={`M${f(px)},${f(py)} L${f(px + Math.cos(ang) * 3)},${f(py + Math.sin(ang) * 3.6)}`} stroke="#ffd27a" strokeWidth=".6" />;
+      })}
+      {/* edges catching the light */}
+      <path d={`M${up.map((y) => `${f(X - hw(y))},${f(y)}`).join(' L')} L${mid.map((y) => `${f(X - hw(y))},${f(y)}`).join(' L')}`} fill="none" stroke="#fff6d0" strokeWidth="1.1" />
+      <path d={`M${up.map((y) => `${f(X + hw(y))},${f(y)}`).join(' L')} L${mid.map((y) => `${f(X + hw(y))},${f(y)}`).join(' L')}`} fill="none" stroke="#ffcf6a" strokeWidth=".8" opacity=".8" />
+      {deck(y1, 9, 11, true)}
+      {deck(y2, 6, 7, false)}
+      {/* the summit: the top floor, the lantern and the antenna */}
+      <rect x={X - 7} y={TOP - 7} width="14" height="7" fill="#7a3410" />
+      {[-5, -2, 1, 4].map((d) => (
+        <rect key={d} x={X + d} y={TOP - 5.5} width="1.6" height="3.4" fill="#fff0b8" />
+      ))}
+      <path d={`M${X - 8},${TOP - 7} L${X + 8},${TOP - 7}`} stroke="#fff4cc" strokeWidth="1" />
+      <path d={`M${X - 4},${TOP - 7} L${X - 3},${TOP - 15} L${X + 3},${TOP - 15} L${X + 4},${TOP - 7} Z`} fill="url(#lm-eiffel)" />
+      <path d={`M${X - 3},${TOP - 15} Q${X},${TOP - 21} ${X + 3},${TOP - 15} Z`} fill="#ffe7a8" />
+      <path d={`M${X},${TOP - 19} L${X},${TOP - 44}`} stroke="#fff3c4" strokeWidth="1.4" strokeLinecap="round" />
+      <path d={`M${X - 1.4},${TOP - 30} L${X + 1.4},${TOP - 30} M${X - 1},${TOP - 37} L${X + 1},${TOP - 37}`} stroke="#fff3c4" strokeWidth=".7" />
+      <circle cx={X} cy={TOP - 45} r="1.6" fill="#ff6a5a" />
+      {/* Paris at its feet */}
       {blocks.map(([bx, w, h], i) => (
         <g key={i}>
           <rect x={bx} y={B - h} width={w} height={h} fill="url(#lm-facade)" />
@@ -323,16 +382,15 @@ export function EiffelTower() {
               ))}
             </g>
           ))}
-          <rect x={bx + w * 0.7} y={B - h - 10} width="2.4" height="4" fill="#7a6a8a" />
         </g>
       ))}
-      {Array.from({ length: 13 }, (_, k) => {
-        const tx = X - 70 + k * 11.5 + (k % 2) * 3;
-        const tr = 5 + (k % 3);
+      {Array.from({ length: 9 }, (_, k) => {
+        const tx = X - hw(B) + 4 + k * ((hw(B) * 2 - 8) / 8);
+        const tr = 4.5 + (k % 3);
         return (
           <g key={k}>
-            <circle cx={tx} cy={B - tr * 0.6} r={tr} fill="#1c4a42" />
-            <circle cx={tx - tr * 0.3} cy={B - tr} r={tr * 0.55} fill="#3e8a6a" opacity=".8" />
+            <circle cx={tx} cy={B - tr * 0.5} r={tr} fill="#1c4a42" />
+            <circle cx={tx - tr * 0.3} cy={B - tr * 0.9} r={tr * 0.55} fill="#3e8a6a" opacity=".8" />
           </g>
         );
       })}
@@ -341,78 +399,209 @@ export function EiffelTower() {
 }
 
 /* ================================ OPERA HOUSE ================================ */
-type Shell = [dir: 1 | -1, fx: number, bw: number, h: number, shade?: boolean];
-function ShellPath({ s, by }: { s: Shell; by: number }) {
-  const [dir, fx, bw, h, shade] = s;
-  // drawn pointing left (dir 1); dir -1 mirrors it about its own centre
-  const ax = fx + bw * 0.16;
-  const ay = by - h;
+/* a roof shell: two curved surfaces meeting at a ridge, ribbed like the real tiles, glazed underneath */
+type Sail = [dir: 1 | -1, fx: number, bw: number, h: number, shade?: boolean];
+function SailShell({ s, ox, by }: { s: Sail; ox: number; by: number }) {
+  const [dir, rfx, bw, h, shade] = s;
+  const fx = ox + rfx;
   const bx = fx + bw;
-  const body = `M${fx},${by} Q${fx - bw * 0.06},${by - h * 0.62} ${ax},${ay} Q${ax + bw * 0.7},${ay + h * 0.12} ${bx},${by} Q${fx + bw * 0.5},${by - h * 0.16} ${fx},${by} Z`;
-  const shadow = `M${ax},${ay} Q${ax + bw * 0.7},${ay + h * 0.12} ${bx},${by} L${bx - bw * 0.3},${by - h * 0.08} Q${ax + bw * 0.3},${ay + h * 0.5} ${ax},${ay} Z`;
-  const tiles = [0.16, 0.3, 0.44, 0.58, 0.72, 0.85].map((t) => `M${fx + bw * t * 0.9},${by - h * 0.12 * (1 - t)} Q${fx + bw * t * 0.4},${by - h * (0.55 + t * 0.15)} ${ax + bw * t * 0.12},${ay + h * t * 0.12}`).join(' ');
-  const flip = dir === -1 ? `translate(${2 * fx + bw} 0) scale(-1 1)` : undefined;
+  const ax = fx + bw * 0.12;
+  const ay = by - h;
+  const mx = fx + bw * 0.62; // where the ridge between the two surfaces meets the podium
+  const f = (n: number) => n.toFixed(1);
+  const lit = `M${f(fx)},${by} Q${f(fx - bw * 0.08)},${f(by - h * 0.62)} ${f(ax)},${f(ay)} Q${f(ax + bw * 0.3)},${f(by - h * 0.45)} ${f(mx)},${by} Q${f(fx + bw * 0.32)},${f(by - h * 0.13)} ${f(fx)},${by} Z`;
+  const dark = `M${f(ax)},${f(ay)} C${f(ax + bw * 0.5)},${f(ay + h * 0.04)} ${f(bx - bw * 0.03)},${f(by - h * 0.46)} ${f(bx)},${by} L${f(mx)},${by} Q${f(ax + bw * 0.3)},${f(by - h * 0.45)} ${f(ax)},${f(ay)} Z`;
+  const ribsL = [0.18, 0.34, 0.5, 0.66, 0.82].map((t) => `M${f(ax + bw * 0.03 * t)},${f(ay + h * 0.06)} Q${f(fx + (mx - fx) * t - bw * 0.06)},${f(by - h * 0.42)} ${f(fx + (mx - fx) * t)},${f(by - h * 0.13 * Math.sin(Math.PI * t))}`).join(' ');
+  const ribsD = [0.25, 0.5, 0.75].map((t) => `M${f(ax + bw * 0.05)},${f(ay + h * 0.05)} Q${f(mx + (bx - mx) * t + bw * 0.06)},${f(by - h * 0.5)} ${f(mx + (bx - mx) * t)},${by}`).join(' ');
+  const glass = `M${f(fx + bw * 0.04)},${by} Q${f(fx + bw * 0.32)},${f(by - h * 0.13)} ${f(mx - bw * 0.02)},${by} Z`;
+  const flip = dir === -1 ? `translate(${f(2 * fx + bw)} 0) scale(-1 1)` : undefined;
   return (
     <g transform={flip}>
-      <path d={`M${fx + bw * 0.08},${by} Q${fx + bw * 0.5},${by - h * 0.2} ${bx - bw * 0.06},${by} Z`} fill="url(#lm-glass)" />
-      <path d={body} fill={shade ? 'url(#lm-sail-shade)' : 'url(#lm-sail)'} />
-      <path d={shadow} fill="#6a6ab8" opacity={shade ? 0.3 : 0.24} />
-      <path d={tiles} fill="none" stroke="#b9b0e0" strokeWidth=".55" opacity=".7" />
-      <path d={`M${fx},${by} Q${fx - bw * 0.06},${by - h * 0.62} ${ax},${ay}`} fill="none" stroke="#ffffff" strokeWidth="1.1" />
+      <path d={dark} fill={shade ? '#8e94cc' : 'url(#lm-sail-shade)'} />
+      <path d={ribsD} fill="none" stroke="#7c84c0" strokeWidth=".5" opacity=".8" />
+      <path d={lit} fill={shade ? 'url(#lm-sail-shade)' : 'url(#lm-sail)'} />
+      <path d={ribsL} fill="none" stroke="#c9c0e2" strokeWidth=".45" opacity=".9" />
+      <path d={glass} fill="url(#lm-glass)" />
+      {[0.25, 0.45, 0.65].map((t) => (
+        <path key={t} d={`M${f(fx + bw * 0.04 + (mx - fx) * t)},${by} l0,${f(-h * 0.1 * Math.sin(Math.PI * t) - 0.5)}`} stroke="#7a4a2a" strokeWidth=".4" />
+      ))}
+      <path d={`M${f(fx)},${by} Q${f(fx - bw * 0.08)},${f(by - h * 0.62)} ${f(ax)},${f(ay)}`} fill="none" stroke="#ffffff" strokeWidth="1.1" />
+      <path d={`M${f(ax)},${f(ay)} Q${f(ax + bw * 0.3)},${f(by - h * 0.45)} ${f(mx)},${by}`} fill="none" stroke="#f4eefc" strokeWidth=".6" opacity=".8" />
     </g>
   );
 }
 
-export const OPERA_SHELLS_BACK: Shell[] = [
-  [1, 1084, 30, 34, true],
-  [1, 1100, 40, 50, true],
-  [-1, 1134, 24, 30, true],
+const SAILS_BACK: Sail[] = [
+  [1, 60, 34, 36],
+  [1, 82, 46, 56],
+  [1, 108, 60, 78],
+  [-1, 156, 30, 42, true],
 ];
-export const OPERA_SHELLS_FRONT: Shell[] = [
-  [1, 982, 20, 16],
-  [1, 1012, 30, 28],
-  [1, 1030, 42, 48],
-  [1, 1052, 52, 68],
-  [-1, 1090, 30, 40, true],
+const SAILS_FRONT: Sail[] = [
+  [1, -40, 20, 15],
+  [-1, -24, 14, 10, true],
+  [1, -4, 30, 27],
+  [1, 14, 40, 44],
+  [1, 36, 50, 60],
+  [-1, 76, 26, 31, true],
 ];
 
 export function OperaHouse() {
-  const by = LM.opera.base;
+  const { x0: ox, base: by } = LM.opera;
   return (
     <g data-spot="opera" className="cw-spot">
-      <path d="M1026,610 L1046,602 L1336,600 C1346,626 1344,666 1334,690 C1240,698 1120,700 1032,698 Z" fill="url(#lm-forecourt)" />
-      <path d="M1032,698 C1120,700 1240,698 1334,690 L1332,700 C1240,708 1120,710 1032,708 Z" fill="#45387a" />
-      <path d="M1032,698 C1120,700 1240,698 1334,690" fill="none" stroke="#efe4ff" strokeWidth="1" opacity=".7" />
+      {/* Bennelong Point: the podium, its broad steps and the lights along it */}
+      <path d={`M${ox - 54},${by + 2} L${ox + 192},${by - 2} L${ox + 214},${by + 16} L${ox - 50},${by + 18} Z`} fill="url(#lm-podium)" />
+      <path d={`M${ox - 54},${by + 2} L${ox + 192},${by - 2}`} stroke="#fff2d0" strokeWidth="1.2" />
+      <path d={`M${ox - 50},${by + 18} L${ox + 214},${by + 16}`} stroke="#6a4a5a" strokeWidth="1.2" />
+      {Array.from({ length: 7 }, (_, k) => (
+        <path key={k} d={`M${ox + 190 + k * 3},${by - 1 + k * 2.4} L${ox + 150 - k * 1.5},${by + k * 2.4}`} stroke="#fff0d6" strokeWidth=".7" opacity=".75" />
+      ))}
+      {Array.from({ length: 26 }, (_, k) => (
+        <circle key={k} cx={ox - 44 + k * 7.6} cy={by + 9 - k * 0.12} r=".9" fill="#ffd88a" />
+      ))}
+      {/* the Concert Hall shells behind, the Joan Sutherland Theatre in front, the restaurant at the point */}
+      {SAILS_BACK.map((s, i) => (
+        <SailShell key={`b${i}`} s={s} ox={ox} by={by - 5} />
+      ))}
+      {SAILS_FRONT.map((s, i) => (
+        <SailShell key={`f${i}`} s={s} ox={ox} by={by} />
+      ))}
+      <Person x={ox + 172} y={by + 4} h={9} l={LOOKS.sydney} pose="walk" />
+      <Person x={ox + 180} y={by + 7} h={8.5} l={LOOKS.visitorB} />
+      <Person x={ox - 30} y={by + 2} h={8.5} l={LOOKS.visitorC} pose="point" facing={-1} />
+    </g>
+  );
+}
 
-      <g transform="translate(-170.9 -189.9) scale(1.28)">
-      {/* the reflection, broken up by the canvas ripples */}
-      <g opacity=".2" transform={`translate(0 ${by * 2 + 80}) scale(1 -1)`}>
-        {[...OPERA_SHELLS_BACK, ...OPERA_SHELLS_FRONT].map((s, i) => (
-          <ShellPath key={i} s={s} by={by} />
-        ))}
-      </g>
-      {/* Bennelong Point: the quay wall, the podium and the monumental steps */}
-      <path d="M960,664 L1160,660 L1168,684 L952,690 Z" fill="url(#lm-podium)" />
-      <path d="M960,664 L1160,660" stroke="#fff2d0" strokeWidth="1.3" />
-      {Array.from({ length: 6 }, (_, k) => (
-        <path key={k} d={`M${946 + k * 2},${690 - k * 4.3} L${990 - k * 1},${689 - k * 4.3}`} stroke="#f6dcb8" strokeWidth="1.1" opacity=".75" />
+/* the Opera House mirrored in the lake */
+export function OperaReflection() {
+  const { x0: ox, base: by } = LM.opera;
+  return (
+    <g opacity=".18" transform={`translate(0 ${by * 2 + 30}) scale(1 -1)`}>
+      {[...SAILS_BACK, ...SAILS_FRONT].map((s, i) => (
+        <SailShell key={i} s={s} ox={ox} by={by} />
       ))}
-      {Array.from({ length: 22 }, (_, k) => (
-        <circle key={k} cx={976 + k * 8.4} cy={674 - k * 0.15} r="1" fill="#ffd88a" />
+    </g>
+  );
+}
+
+/* ================================ SWISS VILLAGE ================================ */
+export function SwissVillage() {
+  const { flag } = LM.village;
+  return (
+    <g data-spot="alps" className="cw-spot">
+      <path d="M350,606 C380,592 420,578 470,572 C520,566 566,572 600,588 C614,594 626,600 640,606 Z" fill="url(#lm-terrace)" />
+      <path d="M350,606 C380,592 420,578 470,572 C520,566 566,572 600,588 C614,594 626,600 640,606" fill="none" stroke="#c8ffd8" strokeWidth="1.3" opacity=".55" />
+      <path d="M404,604 C420,596 440,590 462,586 C486,582 506,582 530,580" fill="none" stroke="#ecdcb4" strokeWidth="2.2" strokeLinecap="round" opacity=".9" />
+      <Pine x={372} y={600} h={22} />
+      <Pine x={388} y={598} h={15} />
+      <Pine x={566} y={584} h={22} />
+      <Pine x={586} y={590} h={26} />
+      <Pine x={608} y={598} h={18} />
+      {[
+        [418, 592, '#ff6a8a'],
+        [492, 584, '#ffd25a'],
+        [548, 582, '#ffffff'],
+      ].map(([sx, sy, c], i) => (
+        <g key={i}>
+          <ellipse cx={sx as number} cy={sy as number} rx="6" ry="3.4" fill="#2a6a4a" />
+          {[-3, 0, 3, -1.5, 1.5].map((d, k) => (
+            <circle key={k} cx={(sx as number) + d} cy={(sy as number) - 2 - (k > 2 ? 1.6 : 0)} r=".9" fill={c as string} />
+          ))}
+        </g>
       ))}
-      {OPERA_SHELLS_BACK.map((s, i) => (
-        <ShellPath key={i} s={s} by={by - 2} />
+      {LM.village.chalets.map(([x, y, w], i) => (
+        <Chalet key={i} x={x} y={y} w={w} />
       ))}
-      {OPERA_SHELLS_FRONT.map((s, i) => (
-        <ShellPath key={i} s={s} by={by} />
+      {LM.village.chimneys.map(([x, y], i) => (
+        <g key={i}>
+          <rect x={x - 2.2} y={y} width="4.4" height="8" fill="#7a7490" />
+          <rect x={x - 2.8} y={y - 1} width="5.6" height="1.6" fill="#4a4460" />
+        </g>
       ))}
-      {/* people on the forecourt and the steps */}
-      <Person x={958} y={688} h={17} l={LOOKS.sydney} pose="wave" />
-      <Person x={968} y={687} h={14} l={LOOKS.visitorB} facing={-1} />
-      </g>
-      <Person x={1062} y={697} h={16} l={LOOKS.visitorB} pose="walk" />
-      <Person x={1074} y={697} h={15} l={LOOKS.londoner} pose="walk" phase={1} />
-      <Person x={1300} y={693} h={15} l={LOOKS.visitorC} pose="point" facing={-1} />
+      <rect x={flag.x - 0.7} y={flag.top} width="1.4" height={flag.base - flag.top} fill="#f1e8da" />
+      <circle cx={flag.x} cy={flag.top - 1} r="1.3" fill="#ffd27a" />
+      <Person x={466} y={587} h={17} l={LOOKS.dirndl} pose="wave" facing={-1} />
+      <Person x={506} y={582} h={17} l={LOOKS.swissMan} pose="point" facing={-1} />
+      <Person x={516} y={582} h={11} l={LOOKS.swissChild} pose="wave" />
+      <Person x={552} y={584} h={16} l={LOOKS.dirndl} pose="hold" facing={-1} />
+    </g>
+  );
+}
+
+function Pine({ x, y, h }: { x: number; y: number; h: number }) {
+  return (
+    <g>
+      <rect x={x - h * 0.04} y={y - h * 0.18} width={h * 0.08} height={h * 0.18} fill="#4a2e22" />
+      {[0, 1, 2].map((k) => {
+        const ty = y - h * 0.15 - k * h * 0.26;
+        const w = h * (0.36 - k * 0.08);
+        return (
+          <g key={k}>
+            <path d={`M${x - w},${ty} L${x},${ty - h * 0.42} L${x + w},${ty} Z`} fill={k === 2 ? '#2a6a50' : '#1f5240'} />
+            <path d={`M${x - w},${ty} L${x},${ty - h * 0.42}`} stroke="#7ad0a0" strokeWidth=".8" opacity=".55" />
+            <path d={`M${x},${ty - h * 0.42} L${x + w},${ty} L${x + w * 0.2},${ty} Z`} fill="#0e2e28" opacity=".35" />
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+function Chalet({ x, y, w }: { x: number; y: number; w: number }) {
+  const h = w * 0.62;
+  const st = h * 0.3;
+  const roofH = w * 0.36;
+  const left = x - w / 2;
+  const right = x + w / 2;
+  const eave = w * 0.14;
+  const wins = w > 46 ? 3 : 2;
+  return (
+    <g>
+      <ellipse cx={x} cy={y + 1.5} rx={w * 0.68} ry="3.2" fill="#0b2a22" opacity=".45" />
+      {/* stone ground floor and timber upper floor */}
+      <rect x={left} y={y - st} width={w} height={st} fill="#9490b0" />
+      {Array.from({ length: Math.round(w / 7) }, (_, k) => (
+        <path key={k} d={`M${left + k * 7 + (k % 2) * 2},${y - st} L${left + k * 7 + (k % 2) * 2},${y - st / 2} M${left + k * 7 + 3.5},${y - st / 2} L${left + k * 7 + 3.5},${y}`} stroke="#6a6488" strokeWidth=".6" />
+      ))}
+      <path d={`M${left},${y - st / 2} L${right},${y - st / 2}`} stroke="#6a6488" strokeWidth=".6" />
+      <rect x={left} y={y - h} width={w} height={h - st} fill="url(#lm-wood)" />
+      {Array.from({ length: Math.floor((h - st) / 3.2) }, (_, k) => (
+        <path key={k} d={`M${left},${y - h + 3.2 * (k + 1)} L${right},${y - h + 3.2 * (k + 1)}`} stroke="#4a2412" strokeWidth=".45" opacity=".55" />
+      ))}
+      {/* gable and roof */}
+      <path d={`M${left},${y - h} L${x},${y - h - roofH * 0.82} L${right},${y - h} Z`} fill="url(#lm-wood)" />
+      <path d={`M${left - eave},${y - h + 2} L${x},${y - h - roofH} L${right + eave},${y - h + 2} L${right + eave - 3},${y - h + 4} L${x},${y - h - roofH + 4} L${left - eave + 3},${y - h + 4} Z`} fill="#4e2618" />
+      <path d={`M${left - eave},${y - h + 2} L${x},${y - h - roofH}`} stroke="#c89070" strokeWidth="1.2" />
+      <path d={`M${x},${y - h - roofH} L${right + eave},${y - h + 2}`} stroke="#2a120a" strokeWidth="1.2" />
+      <path d={`M${left - eave + 3},${y - h + 4} L${x},${y - h - roofH + 4} L${right + eave - 3},${y - h + 4}`} fill="none" stroke="#f6ead8" strokeWidth=".9" strokeDasharray="1.6 1.4" />
+      {/* gable window */}
+      <rect x={x - 3} y={y - h - roofH * 0.42} width="6" height="6" rx="1" fill="#ffd77a" />
+      {/* balcony with geraniums */}
+      <rect x={left - 2} y={y - h * 0.56} width={w + 4} height="2" fill="#3e1c0e" />
+      {Array.from({ length: Math.round(w / 3) + 1 }, (_, k) => (
+        <rect key={k} x={left - 1.5 + k * 3} y={y - h * 0.56 - 5} width=".9" height="5" fill="#f2e4cc" opacity=".85" />
+      ))}
+      <rect x={left - 2} y={y - h * 0.56 - 6} width={w + 4} height="1.2" fill="#f2e4cc" />
+      {Array.from({ length: Math.round(w / 2.6) }, (_, k) => (
+        <circle key={k} cx={left + 1 + k * 2.6} cy={y - h * 0.56 - 7.4 - (k % 2) * 0.8} r="1.3" fill={k % 3 ? '#ff3b4a' : '#ff8aa0'} />
+      ))}
+      {/* lit windows with green shutters */}
+      {Array.from({ length: wins }, (_, k) => {
+        const wx = left + ((k + 0.5) * w) / wins;
+        return (
+          <g key={k}>
+            <rect x={wx - 3.2} y={y - h * 0.86} width="6.4" height="7" fill="#ffd77a" />
+            <path d={`M${wx},${y - h * 0.86} L${wx},${y - h * 0.86 + 7} M${wx - 3.2},${y - h * 0.86 + 3.5} L${wx + 3.2},${y - h * 0.86 + 3.5}`} stroke="#8a4a26" strokeWidth=".6" />
+            <rect x={wx - 6} y={y - h * 0.86} width="2.4" height="7" fill="#2e7d32" />
+            <rect x={wx + 3.6} y={y - h * 0.86} width="2.4" height="7" fill="#2e7d32" />
+            {k !== Math.floor(wins / 2) && <rect x={wx - 3} y={y - st + 2} width="6" height="6" fill="#ffcf6a" opacity=".9" />}
+          </g>
+        );
+      })}
+      <rect x={x - 3.5} y={y - st + 1} width="7" height={st - 1} rx="1" fill="#4a2010" />
+      <circle cx={x + 2} cy={y - st / 2} r=".7" fill="#ffd27a" />
     </g>
   );
 }
@@ -517,7 +706,7 @@ export function CityWaterfront() {
           <circle cx={x} cy={579} r="3.8" fill="#ffd27a" opacity=".2" />
         </g>
       ))}
-      <Person x={1352} y={591} h={12} l={LOOKS.londoner} pose="walk" />
+      <Person x={1640} y={591} h={12} l={LOOKS.londoner} pose="walk" />
       <Person x={1530} y={591} h={12} l={LOOKS.londonerCoat} />
       <Person x={1538} y={591} h={11.5} l={LOOKS.visitorA} pose="point" facing={-1} />
       <Person x={1720} y={591} h={12} l={LOOKS.visitorB} pose="hold" />
@@ -536,7 +725,7 @@ export function LeftShore() {
     <g>
       <path d="M-300,598 C-120,584 80,580 280,588 C420,594 520,588 640,584 C760,580 860,586 940,596 L940,606 L-300,606 Z" fill="url(#lm-park)" />
       <path d="M-300,598 C-120,584 80,580 280,588 C420,594 520,588 640,584 C760,580 860,586 940,596" fill="none" stroke="#a8f0d0" strokeWidth="1" opacity=".35" />
-      {trees.map(([x, rr], i) => (
+      {trees.filter(([x]) => x < 340 || x > 650).map(([x, rr], i) => (
         <g key={i}>
           <rect x={x - 0.9} y={598 - rr * 0.6} width="1.8" height={rr * 0.6} fill="#2a1e30" />
           <path d={`M${x - rr},${598 - rr * 0.55} C${x - rr * 1.05},${598 - rr * 1.6} ${x - rr * 0.2},${598 - rr * 2.1} ${x + rr * 0.2},${598 - rr * 1.9} C${x + rr},${598 - rr * 1.85} ${x + rr * 1.1},${598 - rr} ${x + rr},${598 - rr * 0.55} Z`} fill={i % 3 ? '#1d5a4c' : '#24685a'} />
@@ -549,43 +738,6 @@ export function LeftShore() {
       {[60, 260, 470, 700].map((x) => (
         <ellipse key={x} cx={x} cy={605} rx="6" ry="2.4" fill="#6a5a8a" />
       ))}
-    </g>
-  );
-}
-
-/* ================================ GARDENS BY THE BAY (right shore) ================================ */
-const ST_SCALE = 0.74;
-export function SkylineGardens() {
-  const P = LM.skyway;
-  const deck = `M${P[0][0]},${P[0][1]} Q${P[1][0]},${P[1][1]} ${P[2][0]},${P[2][1]} Q${P[3][0]},${P[3][1]} ${P[4][0]},${P[4][1]}`;
-  const rail = `M${P[0][0]},${P[0][1] - 4} Q${P[1][0]},${P[1][1] - 4} ${P[2][0]},${P[2][1] - 4} Q${P[3][0]},${P[3][1] - 4} ${P[4][0]},${P[4][1] - 4}`;
-  return (
-    <g data-spot="supertrees" className="cw-spot">
-      {/* the garden floor: flowering beds between the trees */}
-      <path d="M1270,598 C1300,584 1360,578 1420,578 C1460,578 1490,584 1510,596 L1510,600 L1270,600 Z" fill="#1f6a58" />
-      <path d="M1270,598 C1300,584 1360,578 1420,578 C1460,578 1490,584 1510,596" fill="none" stroke="#8af0c8" strokeWidth=".9" opacity=".5" />
-      {LM.supertrees.map(([x, base, H, R], i) => (
-        <g key={i} transform={`translate(${x} ${base}) scale(${ST_SCALE}) translate(${-x} ${-base})`}>
-          <Supertree x={x} base={base} H={H / ST_SCALE} R={R / ST_SCALE} i={i} />
-        </g>
-      ))}
-      {/* the OCBC Skyway, hung between the trunks */}
-      {P.filter((_, k) => k % 2 === 0).map(([x, y], k) => (
-        <path key={k} d={`M${x},${y - 30} L${x + (k === 0 ? 20 : -20)},${y + 6} M${x},${y - 30} L${x + (k === 2 ? -20 : 20)},${y + 8}`} stroke="#bcd8ff" strokeWidth=".45" opacity=".5" />
-      ))}
-      <path d={deck} fill="none" stroke="#221c4e" strokeWidth="3.4" />
-      <path d={deck} fill="none" stroke="#ffd890" strokeWidth="1" transform="translate(0 -1.3)" />
-      <path d={rail} fill="none" stroke="#e8f8ff" strokeWidth=".7" opacity=".9" />
-      {Array.from({ length: 28 }, (_, k) => {
-        const [x, y] = skywayAt(k / 27);
-        return <line key={k} x1={x} y1={y - 1.3} x2={x} y2={y - 4} stroke="#e8f8ff" strokeWidth=".4" opacity=".7" />;
-      })}
-      {Array.from({ length: 26 }, (_, k) => {
-        const rr = rnd(5100 + k * 61);
-        const x = 1280 + rr() * 222;
-        const y = 586 + rr() * 12 + (x > 1460 ? (x - 1460) * 0.15 : 0);
-        return <circle key={k} cx={x} cy={y} r={1 + rr() * 1.6} fill={['#ff6fae', '#ffd25a', '#b48cff', '#ffffff', '#46d08a'][k % 5]} />;
-      })}
     </g>
   );
 }
@@ -877,71 +1029,6 @@ export function ColosseumBank() {
         if (inColo || x < 1100 + Math.max(0, 900 - y) * 0.0) return null;
         return <circle key={k} cx={x} cy={y} r={0.9 + rr() * 1.2} fill={['#ff9ad0', '#ffffff', '#ffd25a', '#c8a8ff'][k % 4]} opacity={0.6 + rr() * 0.4} />;
       })}
-    </g>
-  );
-}
-
-/* ================================ SUPERTREE ================================ */
-function Supertree({ x, base, H, R, i }: { x: number; base: number; H: number; R: number; i: number }) {
-  const top = base - H;
-  const collar = top + R * 1.05; // where the trunk opens into the canopy
-  const r = rnd(900 + i * 131);
-  const tw = (y: number) => 5.5 + ((y - collar) / (base - collar)) * 6.5; // trunk half-width
-  const ribs = 17;
-  const rimY = (f: number) => top + Math.sin(Math.acos(Math.max(-1, Math.min(1, f * 2)))) * R * 0.16;
-  return (
-    <g>
-      <ellipse cx={x} cy={base + 1} rx="19" ry="5" fill="#221c46" />
-      <path d={`M${x - 18},${base} L${x - 13},${base - 7} L${x + 13},${base - 7} L${x + 18},${base} Z`} fill="#4a4278" />
-      <path d={`M${x - 18},${base} L${x - 13},${base - 7} L${x + 13},${base - 7}`} fill="none" stroke="#b6a8e8" strokeWidth=".8" opacity=".7" />
-      {/* the trunk: a concrete core wrapped in a steel lattice */}
-      <path d={`M${x - tw(base)},${base - 7} C${x - tw(base) + 1},${base - H * 0.4} ${x - 5.5},${collar + 30} ${x - 5.5},${collar} L${x + 5.5},${collar} C${x + 5.5},${collar + 30} ${x + tw(base) - 1},${base - H * 0.4} ${x + tw(base)},${base - 7} Z`} fill="url(#lm-st-trunk)" />
-      {Array.from({ length: Math.floor((base - collar) / 10) }, (_, k) => {
-        const y1 = base - 9 - k * 10;
-        const w1 = tw(y1);
-        return <path key={k} d={`M${x - w1},${y1} L${x + w1 * 0.94},${y1 - 10} M${x + w1},${y1} L${x - w1 * 0.94},${y1 - 10}`} stroke="#8af0ff" strokeWidth=".55" opacity=".42" />;
-      })}
-      <path d={`M${x - tw(base) + 1},${base - 9} C${x - tw(base) + 2},${base - H * 0.4} ${x - 4.8},${collar + 30} ${x - 4.8},${collar}`} fill="none" stroke="#c8f6ff" strokeWidth=".9" opacity=".7" />
-      {/* climbing gardens: ferns, orchids and bromeliads */}
-      {Array.from({ length: 34 }, (_, k) => {
-        const yy = base - 12 - r() * (base - collar - 18);
-        const ww = tw(yy);
-        const side = r() < 0.5 ? -1 : 1;
-        const c = ['#2fb87a', '#46d08a', '#1f8a62', '#2fb87a', '#ff6fae', '#ffd25a', '#b48cff', '#46d08a', '#1f8a62'][k % 9];
-        const lx = x + side * ww * (0.3 + r() * 0.75);
-        return <ellipse key={k} cx={lx} cy={yy} rx={2 + r() * 2.2} ry={1.2 + r()} fill={c} opacity=".92" transform={`rotate(${side * (25 + r() * 45)} ${lx} ${yy})`} />;
-      })}
-      {/* the canopy: a flared trumpet of steel branches */}
-      <path d={`M${x - 5.5},${collar} C${x - 9},${collar - R * 0.45} ${x - R * 0.62},${top + R * 0.2} ${x - R},${top} Q${x},${top + R * 0.32} ${x + R},${top} C${x + R * 0.62},${top + R * 0.2} ${x + 9},${collar - R * 0.45} ${x + 5.5},${collar} Z`} fill="url(#lm-st-under)" opacity=".92" />
-      {Array.from({ length: ribs }, (_, k) => {
-        const f = k / (ribs - 1) - 0.5;
-        const ex = x + f * 2 * R;
-        const ey = rimY(f);
-        const mx = x + f * 2 * R * 0.25;
-        return <path key={k} d={`M${x + f * 10},${collar} C${mx},${collar - R * 0.5} ${x + f * 2 * R * 0.75},${top + R * 0.22} ${ex},${ey}`} fill="none" stroke={Math.abs(f) > 0.42 ? '#c8f8ff' : '#8ae8ff'} strokeWidth={Math.abs(f) > 0.42 ? 1 : 0.6} opacity=".75" />;
-      })}
-      {/* branching rings and the climbing plants spilling over them */}
-      {[0.32, 0.6, 0.82].map((f, k) => {
-        const yy = collar - (collar - top) * f;
-        const half = 6 + (R - 6) * Math.pow(f, 1.6);
-        return <path key={k} d={`M${x - half},${yy} Q${x},${yy + half * 0.22} ${x + half},${yy}`} fill="none" stroke={k === 1 ? '#ff9ad6' : '#c6a6ff'} strokeWidth=".8" opacity=".6" />;
-      })}
-      {Array.from({ length: 14 }, (_, k) => {
-        const f = r() - 0.5;
-        const yy = top + R * (0.08 + r() * 0.35);
-        return <ellipse key={k} cx={x + f * 2 * R * (0.55 + (yy - top) / R * -0.4)} cy={yy} rx={1.8 + r() * 1.6} ry={1 + r() * 0.8} fill={['#46d08a', '#ff6fae', '#2fb87a', '#ffd25a'][k % 4]} opacity=".85" />;
-      })}
-      <path d={`M${x + 5.5},${collar} C${x + 9},${collar - R * 0.45} ${x + R * 0.62},${top + R * 0.2} ${x + R},${top} L${x + R * 0.5},${top + R * 0.2} Z`} fill="#0e0c3a" opacity=".28" />
-      {/* the open top: a glowing rim around a radial frame */}
-      <ellipse cx={x} cy={top} rx={R} ry={R * 0.16} fill="url(#lm-st-top)" opacity=".9" />
-      {Array.from({ length: 24 }, (_, k) => {
-        const a = (k / 24) * Math.PI * 2;
-        return <line key={k} x1={x + Math.cos(a) * R * 0.25} y1={top + Math.sin(a) * R * 0.04} x2={x + Math.cos(a) * R * 0.97} y2={top + Math.sin(a) * R * 0.155} stroke="#3a1ea0" strokeWidth=".7" opacity=".55" />;
-      })}
-      <ellipse cx={x} cy={top} rx={R * 0.62} ry={R * 0.1} fill="none" stroke="#e8fffb" strokeWidth=".6" opacity=".6" />
-      <ellipse cx={x} cy={top} rx={R * 0.25} ry={R * 0.04} fill="#e8fffb" opacity=".7" />
-      <ellipse cx={x} cy={top} rx={R} ry={R * 0.16} fill="none" stroke="#e0fdff" strokeWidth="1.8" />
-      <path d={`M${x - R},${top} Q${x},${top + R * 0.32} ${x + R},${top}`} fill="none" stroke="#9af0ff" strokeWidth="1.2" opacity=".8" />
     </g>
   );
 }

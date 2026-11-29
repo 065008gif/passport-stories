@@ -14,13 +14,13 @@
  * Layers, back to front:
  *   sky       night clouds (the sky itself is a canvas)  (no parallax)
  *   far       far ridges                                 depth 0.12
- *   skyline   the Matterhorn (left); London, the Eye, Supertrees, Eiffel Tower (right)  depth 0.25
- *   water     lake, Opera House, bridge                 depth 0.42
+ *   skyline   the Matterhorn + Swiss village (left); London, the Eye, Opera House, Eiffel Tower (right)  depth 0.25
+ *   water     lake, reflections, bridge                 depth 0.42
  *   banks     blossom tree + hanami (left), Colosseum (right) depth 0.68
  *   fore      path, pier, water lanterns, framing       depth 1
  */
 import React from 'react';
-import { LandmarkDefs, LondonEye, EiffelTower, OperaHouse, CityBack, CityWaterfront, LeftShore, SkylineGardens, Colosseum, ColosseumBank, HanamiGarden } from './cultureLandmarks';
+import { LandmarkDefs, LondonEye, EiffelTower, OperaHouse, OperaReflection, SwissVillage, CityBack, CityWaterfront, LeftShore, Colosseum, ColosseumBank, HanamiGarden } from './cultureLandmarks';
 
 /* ------------------------------ helpers ------------------------------ */
 export function rng(seed: number) {
@@ -424,7 +424,6 @@ export default function CultureWorld() {
         <CityBack />
         <LondonEye />
         <EiffelTower />
-        <SkylineGardens />
         {/* the Matterhorn in alpenglow (Switzerland) */}
         <g data-spot="alps" className="cw-spot" transform="translate(-1002 0)">
           <polygon points="1170,615 1258,522 1298,472 1334,402 1361,332 1391,262 1402,256 1409,300 1417,352 1439,432 1420,520 1380,615" fill="url(#cw-peak-lit)" />
@@ -444,7 +443,9 @@ export default function CultureWorld() {
         </g>
         {/* the natural shore under the mountain on the left, the city's waterfront street on the right */}
         <LeftShore />
+        <SwissVillage />
         <CityWaterfront />
+        <OperaHouse />
       </g>
 
       {/* ================= WATER + BRIDGE ================= */}
@@ -463,8 +464,8 @@ export default function CultureWorld() {
           </g>
           </g>
 
-        {/* the Opera House on its waterfront podium */}
-        <OperaHouse />
+        {/* the Opera House mirrored in the lake */}
+        <OperaReflection />
 
         {/* the lantern bridge (China) */}
         <g data-spot="bridge" className="cw-spot">
@@ -667,7 +668,7 @@ export const SPOTS: Record<string, { label: string; place: string; slug: string 
   blossom: { label: 'Hanami under the cherry trees', place: 'Japan', slug: 'japan' },
   tea: { label: 'Tea, poured slowly', place: 'Japan', slug: 'japan' },
   alps: { label: 'Alpenglow on the Matterhorn', place: 'Switzerland', slug: null },
-  jetty: { label: 'Quiet hours by an alpine lake', place: 'Switzerland', slug: null },
+  jetty: { label: 'A quiet evening by the lake', place: 'Switzerland', slug: null },
   alphorn: { label: 'An alphorn across the valley', place: 'Switzerland', slug: null },
   eiffel: { label: 'The Eiffel Tower sparkling at night', place: 'France', slug: 'france' },
   colosseum: { label: 'Evening light in the Colosseum', place: 'Italy', slug: 'italy' },
