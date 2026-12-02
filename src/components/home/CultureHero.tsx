@@ -24,7 +24,7 @@
 import { useEffect, useRef, useState } from 'react';
 import CultureWorld, { SPOTS } from '@/components/home/cultureWorld';
 import { flagSrc } from '@/components/Flag';
-import PlaneFlight, { planeCue, FLY_IN } from '@/components/home/PlaneFlight';
+import PlaneFlight, { planeCue, FLIGHT, PAGE_FROM } from '@/components/home/PlaneFlight';
 import { jetSeam } from '@/components/home/jetSeam';
 import { LM } from '@/components/home/cultureLandmarks';
 import { track } from '@/lib/analytics';
@@ -250,18 +250,19 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       if (ex) pts.push(ex.getBoundingClientRect().top + window.scrollY - headerPx());
       return pts;
     };
-    const glide = (to: number, last: boolean) => {
+    const glide = (to: number, last: boolean, flightDur = 0) => {
       cancelAnimationFrame(anim);
       const y0 = window.scrollY;
       const d = to - y0;
       if (Math.abs(d) < 1) return;
       // the camera moves take a little over a second; the flight to the globe a touch longer
-      const dur = last ? 1900 : 1150;
+      const dur = flightDur || (last ? 1900 : 1150);
       const t0 = performance.now();
       busy = true;
       const step = (now: number) => {
         const t = Math.min(1, (now - t0) / dur);
-        const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        // with the plane: a smooth sine glide, so the globe rises evenly to meet it
+        const e = flightDur ? (1 - Math.cos(Math.PI * t)) / 2 : t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
         window.scrollTo({ top: y0 + d * e, behavior: 'instant' as ScrollBehavior });
         if (t < 1) anim = requestAnimationFrame(step);
         else busy = false;
@@ -299,13 +300,14 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       if (dir > 0) to = pts[k] > y + 2 ? k : Math.min(lastIdx, k + 1);
       else to = pts[k] < y - 2 ? k : Math.max(0, k - 1);
       if (dir > 0 && to === lastIdx && Math.abs(y - pts[lastIdx - 1]) < 4) {
-        // from the full view on to the globe: the plane flies in across the still scene first, then the page follows
+        // from the full view on to the globe: one even flight; the page starts sliding the globe up part way in and
+        // arrives exactly as the plane touches down
         planeCue.at = performance.now();
         busy = true;
         cue = window.setTimeout(() => {
           busy = false;
-          glide(pts[to], true);
-        }, FLY_IN);
+          glide(pts[to], true, FLIGHT * (1 - PAGE_FROM));
+        }, FLIGHT * PAGE_FROM);
         return;
       }
       glide(pts[to], to === lastIdx || k === lastIdx);

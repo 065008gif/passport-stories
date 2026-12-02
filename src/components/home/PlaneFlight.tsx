@@ -20,7 +20,6 @@ import { jetSeam } from '@/components/home/jetSeam';
 const headerPx = () => parseFloat(getComputedStyle(document.querySelector('.culture-stage') ?? document.body).top) || 0;
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (t: number) => t * t * (3 - 2 * t);
-const easeIO = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /** a point and its direction on a cubic curve */
 const bez = (t: number, p: number[][]) => {
@@ -33,11 +32,25 @@ const bez = (t: number, p: number[][]) => {
 };
 
 /**
- * The hero's wheel step to the globe cues the flight: the plane first flies in across the sky over the still
- * scene for FLY_IN ms, and only then does the page glide down to the globe while the plane descends and lands.
+ * The hero's wheel step to the globe cues the flight: one continuous flight of FLIGHT ms at an even speed, in from
+ * the top right, across the sky and down onto the globe. The page starts gliding down at PAGE_FROM of the way
+ * through and arrives exactly as the plane touches down, so the globe rises to meet it.
  */
 export const planeCue = { at: -1 };
-export const FLY_IN = 2000;
+export const FLIGHT = 3200;
+export const PAGE_FROM = 0.3;
+/** even speed: a short gentle start and a soft touchdown, constant in between (a trapezoid speed profile) */
+const steady = (t: number) => {
+  const a = 0.12;
+  const b = 0.2;
+  const v = 1 / (1 - a / 2 - b / 2);
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  if (t < a) return (v * t * t) / (2 * a);
+  if (t < 1 - b) return v * (a / 2 + (t - a));
+  const r = 1 - t;
+  return 1 - (v * r * r) / (2 * b);
+};
 const lerpAngle = (a: number, b: number, t: number) => {
   let d = b - a;
   while (d > Math.PI) d -= Math.PI * 2;
@@ -78,7 +91,8 @@ export default function PlaneFlight() {
     let dpr = 1;
     let shown = false;
     let lastKey = '';
-    let fromCue = false;
+    let fxS: number | null = null;
+    let fyS: number | null = null;
     let prevAngle = 0;
     let bank = 0;
     let last = performance.now();
@@ -139,6 +153,24 @@ export default function PlaneFlight() {
         size();
       });
     let loading: Promise<void> | null = null;
+    // get the plane ready ahead of time, while the reader is not scrolling, so the flight starts without a hitch
+    let lastScroll = performance.now();
+    const onScrollMark = () => {
+      lastScroll = performance.now();
+    };
+    window.addEventListener('scroll', onScrollMark, { passive: true });
+    let pre = 0;
+    const preload = () => {
+      if (disposed || loading) return;
+      if (performance.now() - lastScroll < 1000) {
+        pre = window.setTimeout(preload, 400);
+        return;
+      }
+      loading = load().then(() => {
+        if (renderer && scene && camera) renderer.compile(scene, camera);
+      });
+    };
+    pre = window.setTimeout(preload, 1500);
 
     /** where the plane sits on the globe right now (viewport px), or a stand in before the globe is ready */
     const target = () => {
@@ -163,11 +195,11 @@ export default function PlaneFlight() {
       const arrive = Math.max(heroEnd + 1, explore.getBoundingClientRect().top + window.scrollY - header);
       const q = clamp((window.scrollY - heroEnd) / (arrive - heroEnd));
       const landed = q >= 0.995;
-      jetSeam.set(landed ? 'globe' : 'hero');
       const since = now - planeCue.at;
-      const cued = planeCue.at > 0 && since < FLY_IN + 600;
-      if (q <= 0.001 && !cued) fromCue = false;
-      const visible = !landed && (q > 0.001 || cued);
+      const flying = planeCue.at > 0 && since < FLIGHT;
+      // the globe's own plane takes over once this one has touched down (and not before)
+      jetSeam.set(landed && !flying ? 'globe' : 'hero');
+      const visible = flying || (q > 0.001 && !landed);
       if (!visible) {
         if (shown) {
           shown = false;
@@ -183,42 +215,54 @@ export default function PlaneFlight() {
       }
       if (!outer || !mid || !scene || !camera || !T3) return;
 
-      // part one (cued by the hero's wheel step, the scene holds still): in from beyond the top right corner and
-      // across the sky in a long, unhurried banking arc. Part two (as the page moves): down past the bottom of the
-      // scene and onto the globe. Without the cue (touch, keys, a link) part two simply starts off screen.
+      // one path, fixed on the screen: in from beyond the top right, across the sky and down to the spot where the
+      // globe's plane will sit once the page has arrived. The plane moves along it at an even speed (by distance,
+      // not by curve parameter) while the page slides the globe up underneath it.
       const phone = W < 640;
       const B = target();
       const sh = H - header;
-      const big = phone ? 72 : 108;
-      const inPath = [
-        [W + 120, header + sh * 0.24],
-        [W * 0.74, header + sh * 0.16],
-        [W * 0.52, header + sh * 0.44],
-        [W * 0.3, header + sh * 0.34],
-      ];
-      const end = inPath[3];
-      let x: number;
-      let y: number;
-      let angle: number;
-      let span: number;
-      if (q <= 0.001) {
-        fromCue = true;
-        const t = clamp(since / FLY_IN);
-        const pt = bez(1 - Math.pow(1 - t, 1.7), inPath);
-        x = pt.x;
-        y = pt.y;
-        angle = pt.a;
-        span = big;
+      const big = phone ? 72 : 104;
+      const ex = explore.getBoundingClientRect().top + window.scrollY - header;
+      // where the plane will sit on screen once the page has arrived, eased so a late change never jolts it
+      const gx = B.x;
+      const gy = B.y + (window.scrollY - ex);
+      if (fxS === null || fyS === null || !shown) {
+        fxS = gx;
+        fyS = gy;
       } else {
-        const start = fromCue ? end : [W + 120, header + sh * 0.12];
-        const outPath = [start, [start[0] - W * 0.16, start[1] + sh * 0.12], [B.x - W * 0.2, B.y - H * 0.5], [B.x, B.y]];
-        const pt = bez(easeIO(q), outPath);
-        x = pt.x;
-        y = pt.y;
-        // the nose follows the flight path and lines up with the globe plane's heading just before touchdown
-        angle = lerpAngle(pt.still ? B.angle : pt.a, B.angle, smooth(clamp((q - 0.82) / 0.18)));
-        span = lerp(big, B.span, smooth(clamp((q - 0.3) / 0.62)));
+        const f = 1 - Math.exp(-dt * 5);
+        fxS += (gx - fxS) * f;
+        fyS += (gy - fyS) * f;
       }
+      const fx = fxS;
+      const fy = fyS;
+      const path = [
+        [W + 110, header + sh * 0.3],
+        [W * 0.62, header + sh * 0.12],
+        [fx + W * 0.06, fy - sh * 0.5],
+        [fx, fy],
+      ];
+      // distance along the curve, for an even speed
+      const N = 48;
+      const lens = [0];
+      let prev = bez(0, path);
+      for (let i = 1; i <= N; i++) {
+        const pt = bez(i / N, path);
+        lens.push(lens[i - 1] + Math.hypot(pt.x - prev.x, pt.y - prev.y));
+        prev = pt;
+      }
+      const total = lens[N] || 1;
+      const prog = flying ? steady(since / FLIGHT) : q;
+      const dist = prog * total;
+      let k = 1;
+      while (k < N && lens[k] < dist) k++;
+      const tPar = (k - 1 + (dist - lens[k - 1]) / Math.max(1e-6, lens[k] - lens[k - 1])) / N;
+      const pt = bez(clamp(tPar), path);
+      const x = pt.x;
+      const y = pt.y;
+      // the nose follows the path and settles onto the globe plane's heading over the last stretch
+      const angle = lerpAngle(pt.still ? B.angle : pt.a, B.angle, smooth(clamp((prog - 0.84) / 0.16)));
+      const span = lerp(big, B.span, smooth(clamp((prog - 0.45) / 0.55)));
       const pitch = 0;
       // bank into turns, settling flat on the globe
       let turn = angle - prevAngle;
@@ -245,7 +289,7 @@ export default function PlaneFlight() {
 
       // a soft vapour trail behind the plane, fading within a moment
       if (tctx) {
-        if ((q > 0.02 && q < 0.93) || (q <= 0.001 && since < FLY_IN)) {
+        if (prog > 0.02 && prog < 0.9) {
           const lastDot = dots[dots.length - 1];
           if (!lastDot || Math.hypot(lastDot.x - x, lastDot.y - y) > 3) dots.push({ x, y, t: now });
         }
@@ -272,6 +316,8 @@ export default function PlaneFlight() {
       disposed = true;
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', size);
+      window.removeEventListener('scroll', onScrollMark);
+      window.clearTimeout(pre);
       renderer?.dispose();
     };
   }, [mounted]);
