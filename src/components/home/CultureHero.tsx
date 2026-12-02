@@ -24,7 +24,7 @@
 import { useEffect, useRef, useState } from 'react';
 import CultureWorld, { SPOTS } from '@/components/home/cultureWorld';
 import { flagSrc } from '@/components/Flag';
-import PlaneFlight from '@/components/home/PlaneFlight';
+import PlaneFlight, { planeCue, FLY_IN } from '@/components/home/PlaneFlight';
 import { jetSeam } from '@/components/home/jetSeam';
 import { LM } from '@/components/home/cultureLandmarks';
 import { track } from '@/lib/analytics';
@@ -241,6 +241,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
     let lastWheel = 0;
     let gestureUsed = false;
     let lastMag = 0;
+    let cue = 0;
     const points = () => {
       const top = hero.getBoundingClientRect().top + window.scrollY;
       const run = Math.max(1, hero.offsetHeight - st.offsetHeight);
@@ -255,7 +256,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       const d = to - y0;
       if (Math.abs(d) < 1) return;
       // the camera moves take a little over a second; the flight to the globe a touch longer
-      const dur = last ? 1500 : 1150;
+      const dur = last ? 1900 : 1150;
       const t0 = performance.now();
       busy = true;
       const step = (now: number) => {
@@ -297,6 +298,16 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       let to = k;
       if (dir > 0) to = pts[k] > y + 2 ? k : Math.min(lastIdx, k + 1);
       else to = pts[k] < y - 2 ? k : Math.max(0, k - 1);
+      if (dir > 0 && to === lastIdx && Math.abs(y - pts[lastIdx - 1]) < 4) {
+        // from the full view on to the globe: the plane flies in across the still scene first, then the page follows
+        planeCue.at = performance.now();
+        busy = true;
+        cue = window.setTimeout(() => {
+          busy = false;
+          glide(pts[to], true);
+        }, FLY_IN);
+        return;
+      }
       glide(pts[to], to === lastIdx || k === lastIdx);
     };
     const settle = () => {
@@ -330,6 +341,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
     return () => {
       cancelAnimationFrame(anim);
       window.clearTimeout(timer);
+      window.clearTimeout(cue);
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('touchstart', onTouchStart);

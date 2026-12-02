@@ -22,6 +22,22 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const easeIO = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+/** a point and its direction on a cubic curve */
+const bez = (t: number, p: number[][]) => {
+  const u = 1 - t;
+  const x = u * u * u * p[0][0] + 3 * u * u * t * p[1][0] + 3 * u * t * t * p[2][0] + t * t * t * p[3][0];
+  const y = u * u * u * p[0][1] + 3 * u * u * t * p[1][1] + 3 * u * t * t * p[2][1] + t * t * t * p[3][1];
+  const dx = 3 * u * u * (p[1][0] - p[0][0]) + 6 * u * t * (p[2][0] - p[1][0]) + 3 * t * t * (p[3][0] - p[2][0]);
+  const dy = 3 * u * u * (p[1][1] - p[0][1]) + 6 * u * t * (p[2][1] - p[1][1]) + 3 * t * t * (p[3][1] - p[2][1]);
+  return { x, y, a: Math.atan2(dy, dx), still: Math.hypot(dx, dy) < 1e-3 };
+};
+
+/**
+ * The hero's wheel step to the globe cues the flight: the plane first flies in across the sky over the still
+ * scene for FLY_IN ms, and only then does the page glide down to the globe while the plane descends and lands.
+ */
+export const planeCue = { at: -1 };
+export const FLY_IN = 2000;
 const lerpAngle = (a: number, b: number, t: number) => {
   let d = b - a;
   while (d > Math.PI) d -= Math.PI * 2;
@@ -62,6 +78,7 @@ export default function PlaneFlight() {
     let dpr = 1;
     let shown = false;
     let lastKey = '';
+    let fromCue = false;
     let prevAngle = 0;
     let bank = 0;
     let last = performance.now();
@@ -147,7 +164,10 @@ export default function PlaneFlight() {
       const q = clamp((window.scrollY - heroEnd) / (arrive - heroEnd));
       const landed = q >= 0.995;
       jetSeam.set(landed ? 'globe' : 'hero');
-      const visible = !landed && q > 0.001;
+      const since = now - planeCue.at;
+      const cued = planeCue.at > 0 && since < FLY_IN + 600;
+      if (q <= 0.001 && !cued) fromCue = false;
+      const visible = !landed && (q > 0.001 || cued);
       if (!visible) {
         if (shown) {
           shown = false;
@@ -163,26 +183,42 @@ export default function PlaneFlight() {
       }
       if (!outer || !mid || !scene || !camera || !T3) return;
 
-      // one smooth flight: in from beyond the top right corner, a wide banking arc across the sky,
-      // then down past the bottom of the scene and onto the globe as the globe section rises
+      // part one (cued by the hero's wheel step, the scene holds still): in from beyond the top right corner and
+      // across the sky in a long, unhurried banking arc. Part two (as the page moves): down past the bottom of the
+      // scene and onto the globe. Without the cue (touch, keys, a link) part two simply starts off screen.
       const phone = W < 640;
       const B = target();
-      const e = easeIO(q);
-      const ax = W + 90;
-      const ay = header + (H - header) * 0.1;
-      const c1x = W * 0.42;
-      const c1y = header + (H - header) * 0.02;
-      const c2x = B.x - W * 0.34;
-      const c2y = B.y - H * 0.62;
-      const u = 1 - e;
-      const x = u * u * u * ax + 3 * u * u * e * c1x + 3 * u * e * e * c2x + e * e * e * B.x;
-      const y = u * u * u * ay + 3 * u * u * e * c1y + 3 * u * e * e * c2y + e * e * e * B.y;
-      const dx = 3 * u * u * (c1x - ax) + 6 * u * e * (c2x - c1x) + 3 * e * e * (B.x - c2x);
-      const dy = 3 * u * u * (c1y - ay) + 6 * u * e * (c2y - c1y) + 3 * e * e * (B.y - c2y);
-      const travel = Math.hypot(dx, dy) > 1e-3 ? Math.atan2(dy, dx) : B.angle;
-      // the nose follows the flight path and lines up with the globe plane's heading just before touchdown
-      const angle = lerpAngle(travel, B.angle, smooth(clamp((q - 0.82) / 0.18)));
-      const span = lerp(phone ? 56 : 78, B.span, smooth(clamp((q - 0.35) / 0.6)));
+      const sh = H - header;
+      const big = phone ? 72 : 108;
+      const inPath = [
+        [W + 120, header + sh * 0.24],
+        [W * 0.74, header + sh * 0.16],
+        [W * 0.52, header + sh * 0.44],
+        [W * 0.3, header + sh * 0.34],
+      ];
+      const end = inPath[3];
+      let x: number;
+      let y: number;
+      let angle: number;
+      let span: number;
+      if (q <= 0.001) {
+        fromCue = true;
+        const t = clamp(since / FLY_IN);
+        const pt = bez(1 - Math.pow(1 - t, 1.7), inPath);
+        x = pt.x;
+        y = pt.y;
+        angle = pt.a;
+        span = big;
+      } else {
+        const start = fromCue ? end : [W + 120, header + sh * 0.12];
+        const outPath = [start, [start[0] - W * 0.16, start[1] + sh * 0.12], [B.x - W * 0.2, B.y - H * 0.5], [B.x, B.y]];
+        const pt = bez(easeIO(q), outPath);
+        x = pt.x;
+        y = pt.y;
+        // the nose follows the flight path and lines up with the globe plane's heading just before touchdown
+        angle = lerpAngle(pt.still ? B.angle : pt.a, B.angle, smooth(clamp((q - 0.82) / 0.18)));
+        span = lerp(big, B.span, smooth(clamp((q - 0.3) / 0.62)));
+      }
       const pitch = 0;
       // bank into turns, settling flat on the globe
       let turn = angle - prevAngle;
@@ -209,7 +245,7 @@ export default function PlaneFlight() {
 
       // a soft vapour trail behind the plane, fading within a moment
       if (tctx) {
-        if (q > 0.02 && q < 0.93) {
+        if ((q > 0.02 && q < 0.93) || (q <= 0.001 && since < FLY_IN)) {
           const lastDot = dots[dots.length - 1];
           if (!lastDot || Math.hypot(lastDot.x - x, lastDot.y - y) > 3) dots.push({ x, y, t: now });
         }
