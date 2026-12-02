@@ -101,10 +101,10 @@ const PATH = (phone: boolean, visW: number, visH: number): Shot[] => {
     s: so * (phone ? 1 + (j.z - 1) * 0.45 : j.z),
   }));
 };
-/** the journey uses the hero's scroll up to here; after it the plane pops out (see PlaneFlight) */
-const CLOSE_AT = 0.8;
-/** where the scroll settles: each stop of the journey, then the plane popped out over the full view */
-const SNAP_P = [0, ...JOURNEY.slice(1).map((j) => j.u * CLOSE_AT), 0.97];
+/** the journey uses the whole of the hero's scroll; the next step flies the plane to the globe (see PlaneFlight) */
+const CLOSE_AT = 1;
+/** where the scroll settles: each stop of the journey (the globe section's arrival is added after these) */
+const SNAP_P = JOURNEY.map((j) => j.u * CLOSE_AT);
 /** The scroll journey through the world (camera, travel titles, sky lift into the globe). Off: the hero is one
  *  still panorama and the page simply scrolls on to the next section. Set true to bring the journey back. */
 const SCROLL_STORY = true;
@@ -217,7 +217,6 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
   const tip = useRef<HTMLDivElement>(null);
   const labelEls = useRef<(HTMLDivElement | null)[]>([]);
   const destEls = useRef<(HTMLDivElement | null)[]>([]);
-  const [revealed, setRevealed] = useState(false);
   const [spot, setSpot] = useState<string | null>(null);
   const onPickRef = useRef(onPick);
   onPickRef.current = onPick;
@@ -227,34 +226,36 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
     void jetSeam;
   }, []);
 
-  /* One scroll, one step: when the scroll comes to rest inside the story it glides on to the next stop
-     (the middle, Japan, the right, the full view, the plane, the globe) in the direction you were going. */
+  /* One scroll, one step. Inside the story a turn of the mouse wheel (or a trackpad swipe) glides the page to
+     the next stop: the middle, Japan, the right, the full view, then on to the globe. One gesture is one step: the
+     wheel's coasting tail is ignored, so the page never fights your scroll. Touch, keys and the scroll bar scroll
+     natively; once they come fully to rest between two stops, the page eases gently onto the nearer one. */
   useEffect(() => {
     const hero = root.current;
     const st = stage.current;
     if (!SCROLL_STORY || !hero || !st || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    let timer = 0;
     let anim = 0;
+    let timer = 0;
     let busy = false;
     let touching = false;
-    let from = window.scrollY;
+    let lastWheel = 0;
+    let gestureUsed = false;
+    let lastMag = 0;
     const points = () => {
       const top = hero.getBoundingClientRect().top + window.scrollY;
       const run = Math.max(1, hero.offsetHeight - st.offsetHeight);
-      const header = headerPx();
       const ex = document.getElementById('explore');
-      const pts = SNAP_P.map((p) => top + p * run);
-      if (ex) pts.push(ex.getBoundingClientRect().top + window.scrollY - header);
+      const pts = SNAP_P.map((p) => Math.max(0, top - headerPx() + p * run));
+      if (ex) pts.push(ex.getBoundingClientRect().top + window.scrollY - headerPx());
       return pts;
     };
-    const stop = () => {
+    const glide = (to: number, last: boolean) => {
       cancelAnimationFrame(anim);
-      busy = false;
-    };
-    const glide = (to: number) => {
       const y0 = window.scrollY;
       const d = to - y0;
-      const dur = Math.min(1100, Math.max(650, Math.abs(d) * 0.9));
+      if (Math.abs(d) < 1) return;
+      // the camera moves take a little over a second; the flight to the globe a touch longer
+      const dur = last ? 1500 : 1150;
       const t0 = performance.now();
       busy = true;
       const step = (now: number) => {
@@ -262,67 +263,77 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
         window.scrollTo({ top: y0 + d * e, behavior: 'instant' as ScrollBehavior });
         if (t < 1) anim = requestAnimationFrame(step);
-        else {
-          busy = false;
-          from = window.scrollY;
-        }
+        else busy = false;
       };
       anim = requestAnimationFrame(step);
     };
+    const nearest = (pts: number[], y: number) => {
+      let k = 0;
+      for (let i = 1; i < pts.length; i++) if (Math.abs(pts[i] - y) < Math.abs(pts[k] - y)) k = i;
+      return k;
+    };
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey) return;
+      const pts = points();
+      const y = window.scrollY;
+      const lastIdx = pts.length - 1;
+      const dir = Math.sign(e.deltaY);
+      // outside the story the page scrolls as usual
+      if (y < pts[0] - 2 || y > pts[lastIdx] + 2) return;
+      if ((dir > 0 && y >= pts[lastIdx] - 2) || (dir < 0 && y <= pts[0] + 2) || dir === 0) return;
+      e.preventDefault();
+      const now = performance.now();
+      const mag = Math.abs(e.deltaY);
+      // a new gesture: a pause in the wheel, and not the dying tail of the last swipe (whose steps keep shrinking)
+      const gap = now - lastWheel;
+      const tail = gap < 700 && mag < lastMag * 0.85;
+      const fresh = gap > 280 && !tail;
+      lastWheel = now;
+      lastMag = mag;
+      if (fresh) gestureUsed = false;
+      if (busy || gestureUsed || Math.abs(e.deltaY) < 2) return;
+      gestureUsed = true;
+      const k = nearest(pts, y);
+      let to = k;
+      if (dir > 0) to = pts[k] > y + 2 ? k : Math.min(lastIdx, k + 1);
+      else to = pts[k] < y - 2 ? k : Math.max(0, k - 1);
+      glide(pts[to], to === lastIdx || k === lastIdx);
+    };
     const settle = () => {
       if (touching || busy) return;
-      const y = window.scrollY;
       const pts = points();
-      if (y < pts[0] - 2 || y > pts[pts.length - 1] - 2) {
-        from = y;
-        return;
-      }
-      let k = 0;
-      while (k < pts.length - 2 && pts[k + 1] <= y) k++;
-      const a = pts[k];
-      const b = pts[k + 1];
-      if (Math.abs(y - a) < 3 || Math.abs(y - b) < 3) {
-        from = y;
-        return;
-      }
-      const gap = b - a;
-      const f = (y - a) / gap;
-      // the way you were going decides, unless you barely moved off a stop
-      const to = y > from ? (f < 0.08 ? a : b) : y < from ? (f > 0.92 ? b : a) : f < 0.5 ? a : b;
-      glide(to);
+      const y = window.scrollY;
+      if (y < pts[0] - 2 || y > pts[pts.length - 1] - 2) return;
+      const k = nearest(pts, y);
+      if (Math.abs(pts[k] - y) > 3) glide(pts[k], k === pts.length - 1);
     };
     const onScroll = () => {
       if (busy) return;
       window.clearTimeout(timer);
-      timer = window.setTimeout(settle, 150);
-    };
-    const interrupt = () => {
-      if (busy) {
-        stop();
-        from = window.scrollY;
-      }
+      timer = window.setTimeout(settle, 260);
     };
     const onTouchStart = () => {
       touching = true;
-      interrupt();
+      if (busy) {
+        cancelAnimationFrame(anim);
+        busy = false;
+      }
     };
     const onTouchEnd = () => {
       touching = false;
       onScroll();
     };
+    window.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('wheel', interrupt, { passive: true });
     window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchend', onTouchEnd, { passive: true });
-    window.addEventListener('keydown', interrupt);
     return () => {
-      stop();
+      cancelAnimationFrame(anim);
       window.clearTimeout(timer);
+      window.removeEventListener('wheel', onWheel);
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('wheel', interrupt);
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchend', onTouchEnd);
-      window.removeEventListener('keydown', interrupt);
     };
   }, []);
 
@@ -412,10 +423,14 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
     let svgZ = 1.8;
     const vars: Record<string, string> = {};
 
+    // the headline's fade lives on the headline itself: a variable set on the stage would make the browser
+    // restyle every element of the painting (thousands) on each frame it changes
+    const copyEl = st.querySelector<HTMLElement>('.culture-copy');
+    const startEl = st.querySelector<HTMLElement>('.culture-start');
     const setVar = (n: string, v: string) => {
       if (vars[n] !== v) {
         vars[n] = v;
-        st.style.setProperty(n, v);
+        (n === '--words' && copyEl ? copyEl : st).style.setProperty(n, v);
       }
     };
 
@@ -719,13 +734,15 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           node.style.visibility = v > 0.001 ? 'visible' : 'hidden';
         }
       });
-      setVar('--start', (1 - smooth(clamp(Ps / 0.03))).toFixed(3));
-      setVar('--skip', (smooth(clamp((Ps - 0.02) / 0.04)) * (1 - smooth(clamp((Ps - CLOSE_AT * 0.86) / 0.05)))).toFixed(3));
+      // the scroll cue and the skip button are not shown any more, so their variables stay put (changing a
+      // variable on the stage restyles the whole painting)
       setVar('--close', closeP.toFixed(3));
       const rv = words > 0.5 && closeP < 0.2;
       if (rv !== wasRevealed) {
         wasRevealed = rv;
-        setRevealed(rv);
+        // toggled straight on the headline (no re-render, no restyle of the whole painting)
+        copyEl?.classList.toggle('is-revealed', rv);
+        startEl?.setAttribute('aria-hidden', String(rv));
       }
     };
 
@@ -1019,7 +1036,9 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       // scroll progress, eased with a frame-rate independent spring
       const r = el.getBoundingClientRect();
       const run = Math.max(1, el.offsetHeight - st.offsetHeight);
-      const P = SCROLL_STORY ? clamp(-r.top / run) : 0;
+      // the stage is pinned just under the header, from the hero's top reaching it until the hero's end
+      const stickTop = parseFloat(getComputedStyle(st).top) || 0;
+      const P = SCROLL_STORY ? clamp((stickTop - r.top) / run) : 0;
       if (Ps < 0 || reduce) Ps = P;
       else Ps += (P - Ps) * (1 - Math.exp(-dt * 10));
       const speed = Math.abs(P - lastP) / Math.max(dt, 0.001);
@@ -2256,7 +2275,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
 
   return (
     <section ref={root} className={`culture-hero relative${SCROLL_STORY ? ' culture-hero--story' : ' culture-hero--still'}`} aria-labelledby="hero-title">
-      <div ref={stage} className={`culture-stage ${revealed ? 'is-revealed' : ''}`}>
+      <div ref={stage} className="culture-stage">
         <canvas ref={skyCv} aria-hidden className="culture-sky" />
         <svg ref={svg} className="culture-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label="An illustrated world at night: sky lanterns rising over a bridge, tea under glowing cherry blossoms, the Matterhorn under the stars above a misty alpine lake, a pagoda and a palace on the skyline.">
           <g ref={cam}>
@@ -2267,7 +2286,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         <div aria-hidden className="culture-vignette" />
 
         {/* before the journey: a quiet invitation to scroll */}
-        <div className="culture-start" aria-hidden={revealed}>
+        <div className="culture-start" aria-hidden="false">
           <p className="culture-start-cue">
             <span className="culture-start-line" aria-hidden />
             Scroll to explore
@@ -2313,6 +2332,15 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
                 </li>
               ))}
             </ul>
+            <span className="culture-dest-hint">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10" />
+                <path d="M12 9.5a1.5 1.5 0 0 1 3 0V11" />
+                <path d="M15 10.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.6a5 5 0 0 1-4-2l-2.6-3.5a1.5 1.5 0 0 1 2.3-1.9L9 15" />
+              </svg>
+              <span className="hover">Hover a landmark to explore · click to fly there</span>
+              <span className="touch">Tap a landmark to explore</span>
+            </span>
           </div>
         ))}
         {/* a quiet way past the journey */}

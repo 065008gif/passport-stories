@@ -3,10 +3,11 @@
 /**
  * The plane that flies from the hero to the globe.
  *
- * At the end of the hero's scroll story (the full view again), the site's plane
- * pops out of the screen in the middle of the scene. On the next scroll it swoops
- * down as the globe section rises and lands on the globe exactly where (and as
- * big as) the globe's own plane sits, then hands over to it (jetSeam 'globe').
+ * On the step from the hero's full view to the globe, the site's plane flies in
+ * from the top right corner, sweeps across the sky in one smooth banking arc, heads
+ * down past the bottom of the scene as the globe section rises and lands on the
+ * globe exactly where (and as big as) the globe's own plane sits, then hands over
+ * to it (jetSeam 'globe'). It never stops or hovers over the landing page.
  * Scrolling back up lifts it off the globe again. It is the very same 3D model
  * as the globe's plane, drawn in a fixed, click-through layer over the page.
  */
@@ -14,23 +15,12 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { jetSeam } from '@/components/home/jetSeam';
 
-/** where in the hero's scroll (0..1) the plane pops out, and when it has fully arrived */
-export const POP_FROM = 0.86;
-const POP_TO = 0.95;
 
 /** the header's height in pixels (the --header variable is in rem), read from the hero's sticky stage */
 const headerPx = () => parseFloat(getComputedStyle(document.querySelector('.culture-stage') ?? document.body).top) || 0;
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const easeIO = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-/** a pop with a small overshoot (ease out back) */
-const pop = (t: number) => {
-  if (t <= 0) return 0;
-  if (t >= 1) return 1;
-  const c1 = 1.9;
-  const c3 = c1 + 1;
-  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
-};
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const lerpAngle = (a: number, b: number, t: number) => {
   let d = b - a;
@@ -150,16 +140,14 @@ export default function PlaneFlight() {
       const stage = hero.querySelector<HTMLElement>('.culture-stage');
       const stageH = stage?.offsetHeight ?? H;
       const run = Math.max(1, hero.offsetHeight - stageH);
-      const P = clamp(-hr.top / run);
       const header = headerPx();
       // the flight runs from the moment the hero lets go until the globe section reaches the top
-      const heroEnd = hero.offsetTop + run;
+      const heroEnd = hr.top + window.scrollY - header + run;
       const arrive = Math.max(heroEnd + 1, explore.getBoundingClientRect().top + window.scrollY - header);
       const q = clamp((window.scrollY - heroEnd) / (arrive - heroEnd));
-      const popT = clamp((P - POP_FROM) / (POP_TO - POP_FROM));
       const landed = q >= 0.995;
       jetSeam.set(landed ? 'globe' : 'hero');
-      const visible = !landed && (popT > 0 || q > 0);
+      const visible = !landed && q > 0.001;
       if (!visible) {
         if (shown) {
           shown = false;
@@ -175,44 +163,27 @@ export default function PlaneFlight() {
       }
       if (!outer || !mid || !scene || !camera || !T3) return;
 
-      // the popped-out pose, in the middle of the full view, and the landing pose on the globe
+      // one smooth flight: in from beyond the top right corner, a wide banking arc across the sky,
+      // then down past the bottom of the scene and onto the globe as the globe section rises
       const phone = W < 640;
-      const ax = W * 0.5;
-      const ay = header + (H - header) * 0.56;
-      const aSpan = phone ? 84 : 120;
-      const bob = Math.sin(now / 600) * 4;
       const B = target();
-      let x: number;
-      let y: number;
-      let span: number;
-      let angle: number;
-      let pitch = 0;
-      if (q <= 0) {
-        // pop: out of the screen toward you, a little spin, then a gentle hover
-        const s = pop(popT);
-        x = ax;
-        y = ay + bob * smooth(popT);
-        span = aSpan * s;
-        angle = -Math.PI / 2 - 0.5 + (1 - smooth(popT)) * 2.6;
-        pitch = (1 - smooth(popT)) * 1.1;
-      } else {
-        // swoop: out to the left, down past the bottom of the hero and onto the globe
-        const e = easeIO(q);
-        const c1x = ax - W * 0.3;
-        const c1y = ay + H * 0.12;
-        const c2x = B.x - W * 0.18;
-        const c2y = B.y - H * 0.42;
-        const u = 1 - e;
-        x = u * u * u * ax + 3 * u * u * e * c1x + 3 * u * e * e * c2x + e * e * e * B.x;
-        y = u * u * u * (ay + bob) + 3 * u * u * e * c1y + 3 * u * e * e * c2y + e * e * e * B.y;
-        const dx = 3 * u * u * (c1x - ax) + 6 * u * e * (c2x - c1x) + 3 * e * e * (B.x - c2x);
-        const dy = 3 * u * u * (c1y - ay) + 6 * u * e * (c2y - c1y) + 3 * e * e * (B.y - c2y);
-        const travel = Math.hypot(dx, dy) > 1e-3 ? Math.atan2(dy, dx) : B.angle;
-        const startA = -Math.PI / 2 - 0.5;
-        angle = lerpAngle(lerpAngle(startA, travel, smooth(clamp(q / 0.18))), B.angle, smooth(clamp((q - 0.8) / 0.2)));
-        span = lerp(aSpan, B.span, smooth(clamp(q / 0.9)));
-        pitch = Math.sin(Math.PI * clamp(q / 0.9)) * 0.18;
-      }
+      const e = easeIO(q);
+      const ax = W + 90;
+      const ay = header + (H - header) * 0.1;
+      const c1x = W * 0.42;
+      const c1y = header + (H - header) * 0.02;
+      const c2x = B.x - W * 0.34;
+      const c2y = B.y - H * 0.62;
+      const u = 1 - e;
+      const x = u * u * u * ax + 3 * u * u * e * c1x + 3 * u * e * e * c2x + e * e * e * B.x;
+      const y = u * u * u * ay + 3 * u * u * e * c1y + 3 * u * e * e * c2y + e * e * e * B.y;
+      const dx = 3 * u * u * (c1x - ax) + 6 * u * e * (c2x - c1x) + 3 * e * e * (B.x - c2x);
+      const dy = 3 * u * u * (c1y - ay) + 6 * u * e * (c2y - c1y) + 3 * e * e * (B.y - c2y);
+      const travel = Math.hypot(dx, dy) > 1e-3 ? Math.atan2(dy, dx) : B.angle;
+      // the nose follows the flight path and lines up with the globe plane's heading just before touchdown
+      const angle = lerpAngle(travel, B.angle, smooth(clamp((q - 0.82) / 0.18)));
+      const span = lerp(phone ? 56 : 78, B.span, smooth(clamp((q - 0.35) / 0.6)));
+      const pitch = 0;
       // bank into turns, settling flat on the globe
       let turn = angle - prevAngle;
       while (turn > Math.PI) turn -= Math.PI * 2;
@@ -236,22 +207,25 @@ export default function PlaneFlight() {
         canvas.style.opacity = '1';
       }
 
-      // a dotted vapour trail behind the plane while it flies
+      // a soft vapour trail behind the plane, fading within a moment
       if (tctx) {
-        if (q > 0.02 && q < 0.97) {
+        if (q > 0.02 && q < 0.93) {
           const lastDot = dots[dots.length - 1];
-          if (!lastDot || Math.hypot(lastDot.x - x, lastDot.y - y) > span * 0.32) dots.push({ x, y, t: now });
+          if (!lastDot || Math.hypot(lastDot.x - x, lastDot.y - y) > 3) dots.push({ x, y, t: now });
         }
-        while (dots.length && now - dots[0].t > 900) dots.shift();
+        while (dots.length && now - dots[0].t > 650) dots.shift();
         tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         tctx.clearRect(0, 0, W, H);
-        for (const d of dots) {
-          const a = 1 - (now - d.t) / 900;
-          tctx.globalAlpha = a * 0.85;
-          tctx.fillStyle = '#ffd08a';
+        tctx.lineCap = 'round';
+        for (let i = 1; i < dots.length; i++) {
+          const a = 1 - (now - dots[i].t) / 650;
+          tctx.globalAlpha = Math.max(0, a) * 0.4;
+          tctx.strokeStyle = '#fff3e4';
+          tctx.lineWidth = Math.max(1.5, span * 0.07) * (0.4 + a * 0.6);
           tctx.beginPath();
-          tctx.arc(d.x, d.y, Math.max(1.2, span * 0.03) * (0.6 + a * 0.5), 0, Math.PI * 2);
-          tctx.fill();
+          tctx.moveTo(dots[i - 1].x, dots[i - 1].y);
+          tctx.lineTo(dots[i].x, dots[i].y);
+          tctx.stroke();
         }
         tctx.globalAlpha = 1;
       }

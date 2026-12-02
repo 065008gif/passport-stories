@@ -2593,7 +2593,7 @@ footer.bg-ink {
 .culture-hero.culture-hero--still + .explore-section::before { display: none; }
 .culture-hero--still .culture-start { display: none; }
 /* the scroll story: four steps across the world, then the plane; the globe section simply follows (no dark fade) */
-.culture-hero.culture-hero--story { height: calc(100svh + 500vh); }
+.culture-hero.culture-hero--story { height: calc(100svh + 400vh); }
 .culture-hero.culture-hero--story + .explore-section { margin-top: 0; }
 .culture-hero.culture-hero--story + .explore-section::before { display: none; }
 .culture-hero--story .culture-start,
@@ -2652,6 +2652,26 @@ footer.bg-ink {
   .culture-dest-list { gap: 0.35rem 0.75rem; margin-top: 0.38rem; }
   .culture-dest-list li { font-size: 0.95rem; gap: 0.4rem; }
   .culture-dest-flag { width: 1.3rem; height: 1.3rem; border-radius: 0.38rem; }
+}
+
+/* the hint under the flags: the scene is interactive (hover on a computer, tap on a phone) */
+.culture-dest-hint {
+  display: flex; align-items: center; gap: 0.4rem;
+  margin-top: 0.6rem; padding-top: 0.5rem;
+  border-top: 1px dashed rgba(242, 106, 27, 0.35);
+  font-family: var(--ps-font-display);
+  font-size: 0.74rem; font-weight: 700; letter-spacing: 0.01em;
+  color: #6b4a3a;
+  opacity: clamp(0, calc(var(--v) * 2.2 - 0.9), 1);
+}
+.culture-dest-hint svg { width: 0.95rem; height: 0.95rem; flex: none; color: #f26a1b; }
+.culture-dest-hint .touch { display: none; }
+@media (hover: none) {
+  .culture-dest-hint .hover { display: none; }
+  .culture-dest-hint .touch { display: inline; }
+}
+@media (max-width: 640px) {
+  .culture-dest-hint { font-size: 0.68rem; margin-top: 0.45rem; padding-top: 0.38rem; }
 }
 
 /* the plane from the hero to the globe: a click-through layer over the page, under the navigation */
@@ -2751,7 +2771,7 @@ footer.bg-ink {
   opacity: calc(var(--words) - var(--close) * 3.2);
   transform: translateY(calc((1 - var(--words)) * 26px - var(--close) * 120px));
 }
-.culture-stage.is-revealed .culture-copy > * { pointer-events: auto; }
+.culture-copy.is-revealed > * { pointer-events: auto; }
 .culture-intro {
   font-family: var(--ps-font-body);
   font-size: clamp(0.72rem, 1vw, 0.85rem);

@@ -373,9 +373,25 @@ export default function GlobeExplorer({
         .catch(() => setFailed(true));
     };
 
-    // Load the globe as soon as the page is idle, so it is already there when you arrive.
+    // Load the globe as soon as the page is idle and the reader is not scrolling (so the loading work never lands
+    // in the middle of the hero's scroll story), so it is already there when you arrive.
     const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
-    const idle = w.requestIdleCallback ? w.requestIdleCallback(start, { timeout: 1500 }) : window.setTimeout(start, 300);
+    let lastScroll = 0;
+    const onScrollMark = () => {
+      lastScroll = performance.now();
+    };
+    window.addEventListener('scroll', onScrollMark, { passive: true });
+    let idle = 0;
+    const whenStill = () => {
+      if (world || disposed) return;
+      if (performance.now() - lastScroll < 1200) {
+        idle = window.setTimeout(whenStill, 400);
+        return;
+      }
+      if (w.requestIdleCallback) w.requestIdleCallback(start, { timeout: 800 });
+      else start();
+    };
+    idle = window.setTimeout(whenStill, 600);
     const io = new IntersectionObserver(
       ([e]) => {
         visible = e.isIntersecting;
@@ -398,8 +414,8 @@ export default function GlobeExplorer({
       disposed = true;
       unseam?.();
       jetSeam.globe = null;
-      if (w.cancelIdleCallback) w.cancelIdleCallback(idle);
-      else window.clearTimeout(idle);
+      window.clearTimeout(idle);
+      window.removeEventListener('scroll', onScrollMark);
       io.disconnect();
       ro.disconnect();
       el.removeEventListener('globe:kick', onKick);
