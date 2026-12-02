@@ -8,7 +8,7 @@
 const FLAG_CODES: Record<string, string> = {
   india: 'in', japan: 'jp', 'south-korea': 'kr', china: 'cn', singapore: 'sg', uae: 'ae',
   germany: 'de', france: 'fr', italy: 'it', 'united-kingdom': 'gb', netherlands: 'nl', sweden: 'se', finland: 'fi',
-  usa: 'us', canada: 'ca', brazil: 'br', mexico: 'mx', australia: 'au', 'south-africa': 'za', egypt: 'eg',
+  usa: 'us', canada: 'ca', brazil: 'br', mexico: 'mx', australia: 'au', switzerland: 'ch', 'south-africa': 'za', egypt: 'eg',
 };
 
 export const flagSrc = (slug: string) => `/flags/${FLAG_CODES[slug] || 'in'}.svg`;

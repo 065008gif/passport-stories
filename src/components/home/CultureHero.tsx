@@ -23,6 +23,8 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import CultureWorld, { SPOTS } from '@/components/home/cultureWorld';
+import { flagSrc } from '@/components/Flag';
+import PlaneFlight from '@/components/home/PlaneFlight';
 import { jetSeam } from '@/components/home/jetSeam';
 import { LM } from '@/components/home/cultureLandmarks';
 import { track } from '@/lib/analytics';
@@ -58,32 +60,36 @@ type Ring = { x: number; y: number; t: number; s: number };
  * and the globe section takes over. Progress `u` below runs 0..1 across the journey (0..CLOSE_AT of the scroll).
  */
 type Key = { u: number; cx: number; cy: number; z: number };
+/**
+ * The scroll story: the full view, then into the middle (China and Switzerland), out and into the left (Japan),
+ * out and into the right (the UK, Australia, France and Italy), and back out to exactly the opening view.
+ * Each place is a stop the scroll settles on; between two places the camera eases out a little and back in.
+ */
 const JOURNEY: Key[] = [
   { u: 0.0, cx: 800, cy: -1, z: 1 }, // the full view (cy -1: the overview's own framing)
-  { u: 0.13, cx: 800, cy: 580, z: 1.5 }, // the lantern bridge
-  { u: 0.24, cx: 250, cy: 640, z: 1.5 }, // the cherry blossom garden
-  { u: 0.34, cx: 470, cy: 505, z: 1.5 }, // the Swiss village, mountain and northern lights
-  { u: 0.43, cx: 680, cy: 680, z: 1.45 }, // down onto the lake
-  { u: 0.5, cx: 1000, cy: 670, z: 1.45 }, // across the water past the boats
-  { u: 0.57, cx: 1330, cy: 545, z: 1.5 }, // the Sydney Opera House
-  { u: 0.65, cx: 1170, cy: 470, z: 1.5 }, // London: the Eye, Big Ben, the bus
-  { u: 0.73, cx: 1500, cy: 440, z: 1.5 }, // Paris and the Eiffel Tower
-  { u: 0.82, cx: 1420, cy: 755, z: 1.5 }, // Rome: the Colosseum and its garden
-  { u: 0.94, cx: 800, cy: -1, z: 1 }, // back to the full view
-  { u: 1.0, cx: 800, cy: -1, z: 1 },
+  { u: 0.24, cx: 700, cy: 555, z: 1.75 }, // the middle: the lantern bridge and the Swiss village
+  { u: 0.5, cx: 190, cy: 655, z: 1.65 }, // the left: the cherry blossom picnic
+  { u: 0.76, cx: 1450, cy: 610, z: 1.38 }, // the right: London, Sydney, Paris, Rome
+  { u: 1.0, cx: 800, cy: -1, z: 1 }, // the full view again
 ];
-/** one travel title at a time, each on its own stretch of the journey, placed beside (not over) its subject */
-export const LABELS: { u0: number; u1: number; x: number; y: number; d: number; place: string; line: string }[] = [
-  { u0: 0.06, u1: 0.19, x: 705, y: 400, d: 0.42, place: 'The Lantern Bridge', line: 'Where the journey begins' },
-  { u0: 0.19, u1: 0.29, x: 340, y: 600, d: 0.68, place: 'Japan', line: 'Hanami traditions' },
-  { u0: 0.29, u1: 0.39, x: 690, y: 440, d: 0.25, place: 'Switzerland', line: 'Life in the Alps' },
-  { u0: 0.4, u1: 0.47, x: 800, y: 805, d: 1, place: 'India', line: 'Lantern-lit waterways' },
-  { u0: 0.47, u1: 0.54, x: 930, y: 655, d: 0.42, place: 'Thailand & Vietnam', line: 'Floating markets' },
-  { u0: 0.54, u1: 0.61, x: 1385, y: 445, d: 0.25, place: 'Australia', line: "Sydney's waterfront" },
-  { u0: 0.61, u1: 0.69, x: 1160, y: 325, d: 0.25, place: 'United Kingdom', line: 'London after dark' },
-  { u0: 0.69, u1: 0.78, x: 1710, y: 420, d: 0.25, place: 'France', line: 'The City of Light' },
-  { u0: 0.78, u1: 0.88, x: 1420, y: 640, d: 0.68, place: 'Italy', line: 'Echoes of ancient Rome' },
+/** how long each stop holds (in journey progress, either side of its centre) */
+const HOLD = 0.055;
+/** the destination card for each stop (none on the full view) */
+export const STOPS: { u: number; countries: { name: string; slug: string }[] }[] = [
+  { u: 0.24, countries: [{ name: 'China', slug: 'china' }, { name: 'Switzerland', slug: 'switzerland' }] },
+  { u: 0.5, countries: [{ name: 'Japan', slug: 'japan' }] },
+  {
+    u: 0.76,
+    countries: [
+      { name: 'United Kingdom', slug: 'united-kingdom' },
+      { name: 'Australia', slug: 'australia' },
+      { name: 'France', slug: 'france' },
+      { name: 'Italy', slug: 'italy' },
+    ],
+  },
 ];
+/** travel titles of the old journey (kept empty: the destination card replaces them) */
+export const LABELS: { u0: number; u1: number; x: number; y: number; d: number; place: string; line: string }[] = [];
 const PATH = (phone: boolean, visW: number, visH: number): Shot[] => {
   const so = Math.max(visW / 2100, Math.min(1, visH / (phone ? 780 : 1000)));
   const hw = visH / so;
@@ -95,11 +101,13 @@ const PATH = (phone: boolean, visW: number, visH: number): Shot[] => {
     s: so * (phone ? 1 + (j.z - 1) * 0.45 : j.z),
   }));
 };
-/** the journey uses the scroll up to here; then the camera lifts into the sky as the globe section rises */
-const CLOSE_AT = 0.66;
+/** the journey uses the hero's scroll up to here; after it the plane pops out (see PlaneFlight) */
+const CLOSE_AT = 0.8;
+/** where the scroll settles: each stop of the journey, then the plane popped out over the full view */
+const SNAP_P = [0, ...JOURNEY.slice(1).map((j) => j.u * CLOSE_AT), 0.97];
 /** The scroll journey through the world (camera, travel titles, sky lift into the globe). Off: the hero is one
  *  still panorama and the page simply scrolls on to the next section. Set true to bring the journey back. */
-const SCROLL_STORY = false;
+const SCROLL_STORY = true;
 /** Test: aurora curtains over the mountains, merging into the night sky. Set false to remove. */
 const AURORA = true;
 /** The mountain now stands on the left (peak moved from x 1602 to 400); the aurora moves with it, unchanged. */
@@ -110,22 +118,23 @@ const POINTER_PARALLAX = false;
 const FW_PAL: [string, string][] = [['#ffd86a', '#fff6d0'], ['#ff5fa8', '#ffd0ea'], ['#b48cff', '#ffffff'], ['#6ae8ff', '#e8fbff'], ['#5cf0a0', '#e8fff0'], ['#ff8a4a', '#ffe0a0']];
 
 function cameraAt(P: number, path: Shot[]) {
-  // a Catmull-Rom curve through the journey's keys: position and zoom change smoothly, without stops
+  // stop to stop: each place holds still for a moment; between places the camera glides with a soft ease,
+  // easing out a little (a gentle zoom out) on the way from one close up to the next
   const u = Math.min(1, Math.max(0, P / CLOSE_AT));
   let i = 0;
-  while (i < path.length - 2 && path[i + 1].p < u) i++;
+  while (i < path.length - 2 && path[i + 1].p - HOLD <= u) i++;
   const a = path[i];
   const b = path[i + 1];
-  const t = Math.min(1, Math.max(0, (u - a.p) / Math.max(1e-6, b.p - a.p)));
-  const p0 = path[Math.max(0, i - 1)];
-  const p3 = path[Math.min(path.length - 1, i + 2)];
-  const cr = (v0: number, v1: number, v2: number, v3: number) => {
-    const t2 = t * t;
-    const t3 = t2 * t;
-    return 0.5 * (2 * v1 + (-v0 + v2) * t + (2 * v0 - 5 * v1 + 4 * v2 - v3) * t2 + (-v0 + 3 * v1 - 3 * v2 + v3) * t3);
-  };
-  const ls = cr(Math.log(p0.s), Math.log(a.s), Math.log(b.s), Math.log(p3.s));
-  return { p: P, cx: cr(p0.cx, a.cx, b.cx, p3.cx), cy: cr(p0.cy, a.cy, b.cy, p3.cy), s: Math.exp(ls) };
+  const t0 = a.p + (i === 0 ? 0.03 : HOLD);
+  const t1 = b.p - (i + 1 === path.length - 1 ? 0.03 : HOLD);
+  const t = Math.min(1, Math.max(0, (u - t0) / Math.max(1e-6, t1 - t0)));
+  const e = t * t * t * (t * (t * 6 - 15) + 10);
+  const la = Math.log(a.s);
+  const lb = Math.log(b.s);
+  // the dip: halfway between two close ups the zoom eases back toward the full view
+  const lo = Math.log(path[0].s);
+  const dip = i > 0 && i + 1 < path.length - 1 ? Math.max(0, (la + lb) / 2 - lo) * 0.72 * Math.sin(Math.PI * e) : 0;
+  return { p: P, cx: a.cx + (b.cx - a.cx) * e, cy: a.cy + (b.cy - a.cy) * e, s: Math.exp(la + (lb - la) * e - dip) };
 }
 
 /* sky palettes: night (lanterns, mountains) and blossom (purplish pink) */
@@ -195,6 +204,9 @@ const WATER: [number, number][] = [
   [600, 894], [560, 930], [548, 872], [534, 824], [500, 782], [462, 742], [380, 722], [200, 698], [-60, 710], [-300, 716],
 ];
 
+/** the header's height in pixels (the --header variable is in rem), read from the hero's sticky stage */
+const headerPx = () => parseFloat(getComputedStyle(document.querySelector('.culture-stage') ?? document.body).top) || 0;
+
 export default function CultureHero({ onPick }: { onPick?: (slug: string) => void }) {
   const root = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -204,14 +216,114 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
   const cv = useRef<HTMLCanvasElement>(null);
   const tip = useRef<HTMLDivElement>(null);
   const labelEls = useRef<(HTMLDivElement | null)[]>([]);
+  const destEls = useRef<(HTMLDivElement | null)[]>([]);
   const [revealed, setRevealed] = useState(false);
   const [spot, setSpot] = useState<string | null>(null);
   const onPickRef = useRef(onPick);
   onPickRef.current = onPick;
 
   useEffect(() => {
-    // The illustrated hero has no jet of its own: the globe keeps its guide jet.
-    jetSeam.set('globe');
+    // The plane is handed between the hero and the globe by PlaneFlight (it lands on the globe).
+    void jetSeam;
+  }, []);
+
+  /* One scroll, one step: when the scroll comes to rest inside the story it glides on to the next stop
+     (the middle, Japan, the right, the full view, the plane, the globe) in the direction you were going. */
+  useEffect(() => {
+    const hero = root.current;
+    const st = stage.current;
+    if (!SCROLL_STORY || !hero || !st || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let timer = 0;
+    let anim = 0;
+    let busy = false;
+    let touching = false;
+    let from = window.scrollY;
+    const points = () => {
+      const top = hero.getBoundingClientRect().top + window.scrollY;
+      const run = Math.max(1, hero.offsetHeight - st.offsetHeight);
+      const header = headerPx();
+      const ex = document.getElementById('explore');
+      const pts = SNAP_P.map((p) => top + p * run);
+      if (ex) pts.push(ex.getBoundingClientRect().top + window.scrollY - header);
+      return pts;
+    };
+    const stop = () => {
+      cancelAnimationFrame(anim);
+      busy = false;
+    };
+    const glide = (to: number) => {
+      const y0 = window.scrollY;
+      const d = to - y0;
+      const dur = Math.min(1100, Math.max(650, Math.abs(d) * 0.9));
+      const t0 = performance.now();
+      busy = true;
+      const step = (now: number) => {
+        const t = Math.min(1, (now - t0) / dur);
+        const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        window.scrollTo({ top: y0 + d * e, behavior: 'instant' as ScrollBehavior });
+        if (t < 1) anim = requestAnimationFrame(step);
+        else {
+          busy = false;
+          from = window.scrollY;
+        }
+      };
+      anim = requestAnimationFrame(step);
+    };
+    const settle = () => {
+      if (touching || busy) return;
+      const y = window.scrollY;
+      const pts = points();
+      if (y < pts[0] - 2 || y > pts[pts.length - 1] - 2) {
+        from = y;
+        return;
+      }
+      let k = 0;
+      while (k < pts.length - 2 && pts[k + 1] <= y) k++;
+      const a = pts[k];
+      const b = pts[k + 1];
+      if (Math.abs(y - a) < 3 || Math.abs(y - b) < 3) {
+        from = y;
+        return;
+      }
+      const gap = b - a;
+      const f = (y - a) / gap;
+      // the way you were going decides, unless you barely moved off a stop
+      const to = y > from ? (f < 0.08 ? a : b) : y < from ? (f > 0.92 ? b : a) : f < 0.5 ? a : b;
+      glide(to);
+    };
+    const onScroll = () => {
+      if (busy) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(settle, 150);
+    };
+    const interrupt = () => {
+      if (busy) {
+        stop();
+        from = window.scrollY;
+      }
+    };
+    const onTouchStart = () => {
+      touching = true;
+      interrupt();
+    };
+    const onTouchEnd = () => {
+      touching = false;
+      onScroll();
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('wheel', interrupt, { passive: true });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('keydown', interrupt);
+    return () => {
+      stop();
+      window.clearTimeout(timer);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('wheel', interrupt);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('keydown', interrupt);
+    };
   }, []);
 
   /* The title and globe drift up into place as the globe section's sky arrives
@@ -568,7 +680,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
         if (fore.getAttribute('transform') !== t) fore.setAttribute('transform', t);
       }
       const uJ = clamp(Ps / CLOSE_AT);
-      const words = reduce ? 1 - closeP : Math.max(1 - smooth(clamp(uJ / 0.07)), smooth(clamp((uJ - 0.88) / 0.07)));
+      const words = reduce ? 1 - closeP : Math.max(1 - smooth(clamp(uJ / 0.05)), smooth(clamp((uJ - 0.93) / 0.05)));
       setVar('--words', words.toFixed(3));
       // travel titles: one at a time on its own stretch of the journey, beside its subject; constant size
       {
@@ -595,6 +707,18 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           }
         });
       }
+      // the destination card for the place in view: in as the camera arrives, out as it leaves
+      STOPS.forEach((S, i) => {
+        const node = destEls.current[i];
+        if (!node) return;
+        const v = reduce ? 0 : smooth(clamp((uJ - (S.u - HOLD - 0.07)) / 0.07)) * (1 - smooth(clamp((uJ - (S.u + HOLD)) / 0.06)));
+        const o = v.toFixed(3);
+        if (node.dataset.v !== o) {
+          node.dataset.v = o;
+          node.style.setProperty('--v', o);
+          node.style.visibility = v > 0.001 ? 'visible' : 'hidden';
+        }
+      });
       setVar('--start', (1 - smooth(clamp(Ps / 0.03))).toFixed(3));
       setVar('--skip', (smooth(clamp((Ps - 0.02) / 0.04)) * (1 - smooth(clamp((Ps - CLOSE_AT * 0.86) / 0.05)))).toFixed(3));
       setVar('--close', closeP.toFixed(3));
@@ -900,7 +1024,8 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
       else Ps += (P - Ps) * (1 - Math.exp(-dt * 10));
       const speed = Math.abs(P - lastP) / Math.max(dt, 0.001);
       lastP = P;
-      const closeP = clamp((Ps - CLOSE_AT) / (1 - CLOSE_AT));
+      // no lift into the sky any more: the plane carries you on to the globe instead
+      const closeP = 0;
       const blossom = 0.35 * (1 - closeP);
       const pink = 0.38 * (1 - closeP);
       scrollPar = 0;
@@ -2130,7 +2255,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
 
 
   return (
-    <section ref={root} className={`culture-hero relative${SCROLL_STORY ? '' : ' culture-hero--still'}`} aria-labelledby="hero-title">
+    <section ref={root} className={`culture-hero relative${SCROLL_STORY ? ' culture-hero--story' : ' culture-hero--still'}`} aria-labelledby="hero-title">
       <div ref={stage} className={`culture-stage ${revealed ? 'is-revealed' : ''}`}>
         <canvas ref={skyCv} aria-hidden className="culture-sky" />
         <svg ref={svg} className="culture-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label="An illustrated world at night: sky lanterns rising over a bridge, tea under glowing cherry blossoms, the Matterhorn under the stars above a misty alpine lake, a pagoda and a palace on the skyline.">
@@ -2162,6 +2287,32 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
             <span className="culture-label-place">{L.place}</span>
             <span className="culture-label-rule" />
             <span className="culture-label-line">{L.line}</span>
+          </div>
+        ))}
+        {/* the destination card: which countries are in view, bottom left */}
+        {STOPS.map((S, i) => (
+          <div
+            key={S.u}
+            ref={(n) => {
+              destEls.current[i] = n;
+            }}
+            className="culture-dest"
+            style={{ visibility: 'hidden' }}
+            aria-hidden
+          >
+            <span className="culture-dest-kicker">
+              <span className="culture-dest-pin" />
+              Now exploring
+            </span>
+            <ul className="culture-dest-list">
+              {S.countries.map((c, j) => (
+                <li key={c.slug} style={{ ['--i' as string]: j }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={flagSrc(c.slug)} alt="" width={26} height={26} className="culture-dest-flag" />
+                  <span>{c.name}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         ))}
         {/* a quiet way past the journey */}
@@ -2206,6 +2357,7 @@ export default function CultureHero({ onPick }: { onPick?: (slug: string) => voi
           )}
         </div>
       </div>
+      <PlaneFlight />
     </section>
   );
 }
