@@ -17,6 +17,10 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createJetMesh } from '@/components/home/luxuryJet';
 
+/** the home globe's plane, in globe units (the globe is drawn 10% larger, so the plane is 10% smaller here and
+ *  looks exactly as big on screen as before) */
+const GUIDE_SCALE = 0.05 / 1.1;
+
 // Colours and textures are authored in plain sRGB and drawn as-is, like CSS.
 THREE.ColorManagement.enabled = false;
 
@@ -512,7 +516,7 @@ export class FlightWorld {
       if (m && 'envMap' in m) m.envMap = env;
     });
     g.add(jet);
-    g.scale.setScalar(0.05);
+    g.scale.setScalar(GUIDE_SCALE);
     g.visible = false;
     this.guide = g;
     this.globe.add(g);
@@ -625,7 +629,7 @@ export class FlightWorld {
     const td = this.touchdown();
     if (!td) return null;
     const r = this.globe.scale.x;
-    const span = 2.9 * 0.05 * r;
+    const span = 2.9 * GUIDE_SCALE * r;
     const w = this.renderer.domElement.clientWidth;
     const h = this.renderer.domElement.clientHeight;
     const px = (v: THREE.Vector3) => {
@@ -710,7 +714,7 @@ export class FlightWorld {
     const n = g.position.clone().normalize();
     const head = this.gHead.clone().addScaledVector(n, -this.gHead.dot(n)).normalize();
     const side = new THREE.Vector3().crossVectors(head, n).normalize();
-    const half = (2.9 * 0.05) / 2;
+    const half = (2.9 * GUIDE_SCALE) / 2;
     const c = px(g.position);
     const a = px(g.position.clone().addScaledVector(side, -half));
     const b = px(g.position.clone().addScaledVector(side, half));

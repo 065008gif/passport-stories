@@ -1962,16 +1962,16 @@ footer.bg-ink {
 .explore-pin::before { content: ''; position: absolute; inset: -10px; border-radius: 9999px; } /* 44px target */
 .explore-pin img {
   position: relative;
-  width: 24px;
-  height: 24px;
+  width: 34px;
+  height: 34px;
   border-radius: 9999px;
   object-fit: cover;
-  border: 2.5px solid var(--ps-frame);
-  box-shadow: 0 0 0 3px rgba(255, 183, 43, 0.35), 0 0 16px 2px rgba(255, 183, 43, 0.45), 0 4px 10px -2px rgba(0, 0, 0, 0.5);
-  transition: scale 0.25s var(--ps-ease);
+  border: 2.5px solid #fff4e0;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+  transition: scale 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 }
 .explore-pin.is-hover { z-index: 8; }
-.explore-pin.is-hover img { scale: 1.5; border-color: var(--ps-coral); }
+.explore-pin.is-hover img { scale: 1.45; border-color: #ffb703; box-shadow: 0 0 0 6px rgba(255, 183, 3, 0.35), 0 6px 16px rgba(0, 0, 0, 0.55); }
 .explore-pin.is-picked img { border-color: var(--ps-coral); box-shadow: 0 0 0 4px rgba(255, 107, 91, 0.35), 0 0 18px 4px rgba(255, 107, 91, 0.45), 0 6px 14px -2px rgba(0, 0, 0, 0.5); }
 .explore-pin.is-hover::after,
 .explore-pin.is-picked::after {
@@ -1979,9 +1979,9 @@ footer.bg-ink {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 24px;
-  height: 24px;
-  margin: -12px 0 0 -12px;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
   border-radius: 9999px;
   border: 2.5px solid var(--ps-coral);
   animation: pin-pulse 1.4s var(--ps-ease) infinite;
@@ -1993,12 +1993,13 @@ footer.bg-ink {
 }
 .explore-pin-label {
   position: absolute;
-  left: calc(100% + 8px);
-  top: 50%;
-  translate: -4px -50%;
+  left: 50%;
+  bottom: calc(100% + 14px);
+  top: auto;
+  translate: -50% 6px;
   white-space: nowrap;
   border-radius: 9999px;
-  background: var(--ps-frame);
+  background: #ffb703;
   padding: 0.18rem 0.6rem;
   font-family: var(--ps-font-body);
   font-size: 0.85rem;
@@ -2010,7 +2011,7 @@ footer.bg-ink {
   transition: opacity 0.18s var(--ps-ease), translate 0.25s var(--ps-ease);
 }
 .explore-pin.show-label .explore-pin-label,
-.explore-pin:focus-visible .explore-pin-label { opacity: 1; translate: 0 -50%; }
+.explore-pin:focus-visible .explore-pin-label { opacity: 1; translate: -50% 0; }
 .explore-pin.flat { transition: transform 0.5s var(--ps-ease); }
 
 /* The glowing tether */

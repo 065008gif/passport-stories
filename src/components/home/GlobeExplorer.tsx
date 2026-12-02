@@ -32,6 +32,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { flagSrc } from '@/components/Flag';
 import { track } from '@/lib/analytics';
+import { useBoard } from '@/components/FlightProvider';
 import { jetSeam } from '@/components/home/jetSeam';
 import { pexels } from '@/data/places';
 import type { FlightWorld as FW, Frame } from '@/components/flight/world';
@@ -242,7 +243,7 @@ export default function GlobeExplorer({
       world.render(frame);
       world.disc(disc);
       // the Earth fills about 81% of the stage height (never wider than 90% of it)
-      base = Math.min(h * 0.405, w * 0.45) / disc.r;
+      base = (Math.min(h * 0.405, w * 0.45) * 1.1) / disc.r;
     };
     // test hook: the Earth's measured diameter against the stage height
     (window as unknown as { __globeDisc?: () => unknown }).__globeDisc = () => {
@@ -265,7 +266,7 @@ export default function GlobeExplorer({
     /** Beacons grow with zoom and fade near the back limb; crowded ones shrink to a dot. */
     const placePins = (z: number) => {
       const phone = el.clientWidth < 640;
-      const size = (phone ? 20 : 24) * Math.min(1.3, 0.92 + (z - 1) * 0.3);
+      const size = (phone ? 28 : 34) * Math.min(1.3, 0.92 + (z - 1) * 0.3);
       const gap = size * 0.9;
       const { pick: pk, hover: hv } = refs.current;
       const rank = (i: number) => (i === pk ? 3 : i === hv ? 2 : 0) + (pts.current[i].depth ?? 0);
@@ -278,7 +279,9 @@ export default function GlobeExplorer({
         let s = 0;
         if (p.visible) {
           const crowded = i !== pk && i !== hv && kept.some((k) => Math.abs(pts.current[k].x - p.x) < gap && Math.abs(pts.current[k].y - p.y) < gap);
-          s = crowded ? 0.36 : size / 24;
+          // every flag stays full size (none shrink to a dot), like the original globe
+          void crowded;
+          s = size / 34;
           if (!crowded) kept.push(i);
         }
         const limb = Math.min(1, Math.max(0, ((p.depth ?? 0) - 0.15) / 0.25));
@@ -706,7 +709,7 @@ export default function GlobeExplorer({
               aria-label={`${c.name}: open the passport ticket`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={flagSrc(c.slug)} alt="" width={24} height={24} draggable={false} />
+              <img src={flagSrc(c.slug)} alt="" width={34} height={34} draggable={false} />
               <span className="explore-pin-label">{c.name}</span>
             </button>
           ))}
@@ -859,6 +862,7 @@ const Icon = ({ d }: { d: string }) => (
 );
 
 function PassportTicket({ c, locked, onClose, sheet }: { c: ExploreCountry; locked: boolean; onClose: () => void; sheet: boolean }) {
+  const board = useBoard();
   const tilt = useRef<HTMLDivElement>(null);
   const onMove = (e: React.PointerEvent) => {
     const el = tilt.current;
@@ -933,7 +937,17 @@ function PassportTicket({ c, locked, onClose, sheet }: { c: ExploreCountry; lock
             <strong>Quick fact</strong> {c.fact}
           </p>
           <div className="passport-foot">
-            <Link href={`/countries/${c.slug}`} className="passport-cta" onClick={() => track('explore_country_clicked', { country: c.slug, where: 'home-ticket' })}>
+            <Link
+              href={`/countries/${c.slug}`}
+              className="passport-cta"
+              onClick={(e) => {
+                track('explore_country_clicked', { country: c.slug, where: 'home-ticket' });
+                // the "Now flying to ..." screen, as everywhere else on the site
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                e.preventDefault();
+                board(`/countries/${c.slug}`, { name: c.name, code: c.airport });
+              }}
+            >
               Explore {c.name}
               <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
                 <path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
