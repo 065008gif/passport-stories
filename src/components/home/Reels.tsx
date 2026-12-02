@@ -9,6 +9,10 @@ import { useEffect, useRef, useState } from 'react';
 import { site } from '@/data/site';
 import { track, withUtm } from '@/lib/analytics';
 import type { InstaPost } from '@/lib/server/instagram';
+import { FEATURED } from '@/data/featured';
+
+/** The automatic Instagram feed (needs INSTAGRAM_TOKEN). Off: the hand-picked FEATURED cards show instead. */
+const SHOW_FEED = false;
 
 export function InstagramLogo({ className = '', color = 'currentColor' }: { className?: string; color?: string }) {
   return (
@@ -69,7 +73,6 @@ export function SocialButtons() {
   );
 }
 
-const TEASERS = ['A school day in Japan, start to finish', 'Three weddings, three continents', 'Who leaves work first?', 'How Amsterdam cycles to work', 'Where does dinner start early?'];
 
 export default function Reels() {
   const box = useRef<HTMLElement>(null);
@@ -77,7 +80,7 @@ export default function Reels() {
 
   useEffect(() => {
     const el = box.current;
-    if (!el) return;
+    if (!el || !SHOW_FEED) return;
     const load = () =>
       fetch('/api/instagram')
         .then((r) => (r.ok ? r.json() : { posts: [] }))
@@ -109,14 +112,17 @@ export default function Reels() {
       </div>
 
       <ul className="mt-8 flex snap-x gap-4 overflow-x-auto pb-4 sm:grid sm:grid-cols-4 sm:overflow-visible lg:grid-cols-5">
-        {posts === null &&
+        {/* the hand-picked mix (two reels, a post, two Shorts) is always shown; the automatic Instagram feed stays off */}
+        {SHOW_FEED &&
+          posts === null &&
           [0, 1, 2, 3, 4].map((i) => (
             <li key={i} className="w-[62vw] max-w-[260px] shrink-0 sm:w-auto sm:max-w-none">
               <div className="aspect-[9/16] animate-pulse rounded-3xl border border-cream/10 bg-panel" />
             </li>
           ))}
 
-        {posts &&
+        {SHOW_FEED &&
+          posts &&
           posts.length > 0 &&
           posts.map((p) => (
             <li key={p.id} className="w-[62vw] max-w-[260px] shrink-0 snap-start sm:w-auto sm:max-w-none">
@@ -142,28 +148,37 @@ export default function Reels() {
             </li>
           ))}
 
-        {posts &&
-          posts.length === 0 &&
-          TEASERS.map((title, i) => (
-            <li key={title} className="w-[62vw] max-w-[260px] shrink-0 snap-start sm:w-auto sm:max-w-none">
-              <a
-                href={withUtm(site.social.instagram, 'reels-teaser')}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => track('outbound_social_click', { platform: 'instagram', placement: 'reels-teaser' })}
-                className="sunset-sky relative flex aspect-[9/16] flex-col justify-between overflow-hidden rounded-3xl border-2 border-cream/15 p-4 transition-transform duration-300 hover:-translate-y-2 hover:rotate-1 hover:border-sun"
-              >
-                <span className="kicker self-start rounded-full bg-night/70 px-2 py-1 text-cream">Reel · {String(i + 1).padStart(2, '0')}</span>
-                <span aria-hidden className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-paper text-ink">
-                  <InstagramLogo className="h-8 w-8" />
-                </span>
-                <p className="rounded-xl bg-night/75 p-3 text-sm font-semibold leading-snug text-cream">
-                  {title}
-                  <span className="mt-1 block font-mono text-[10px] font-normal uppercase tracking-wider text-sun">Watch on Instagram ↗</span>
-                </p>
-              </a>
-            </li>
-          ))}
+        {(!SHOW_FEED || (posts && posts.length === 0)) &&
+          FEATURED.map((f, i) => {
+            const yt = f.kind === 'short';
+            const n = FEATURED.slice(0, i + 1).filter((x) => x.kind === f.kind).length;
+            const label = f.kind === 'reel' ? 'Reel' : f.kind === 'post' ? 'Post' : 'Short';
+            return (
+              <li key={`${f.kind}-${i}`} className="w-[62vw] max-w-[260px] shrink-0 snap-start sm:w-auto sm:max-w-none">
+                <a
+                  href={withUtm(f.href, 'reels-featured')}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => track('outbound_social_click', { platform: yt ? 'youtube' : 'instagram', placement: `reels-${f.kind}` })}
+                  className={`${yt ? 'reel-yt' : 'sunset-sky'} relative flex aspect-[9/16] flex-col justify-between overflow-hidden rounded-3xl border-2 border-cream/15 p-4 transition-transform duration-300 hover:-translate-y-2 hover:rotate-1 hover:border-sun`}
+                >
+                  <span className="reel-tag kicker self-start rounded-full px-2.5 py-1">
+                    {label} · {String(n).padStart(2, '0')}
+                  </span>
+                  <span aria-hidden className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-paper text-ink shadow-lg">
+                    {yt ? <YouTubeLogo className="h-9 w-9" body="#ff0000" /> : f.kind === 'post' ? <InstagramLogo className="h-8 w-8" /> : <span className="text-2xl leading-none">▶</span>}
+                  </span>
+                  <p className="reel-caption rounded-xl p-3 text-sm font-semibold leading-snug">
+                    {f.title}
+                    <span className="reel-cta mt-1.5 block font-mono text-[10px] font-bold uppercase tracking-wider">
+                      {yt ? 'Watch on YouTube' : f.kind === 'post' ? 'View on Instagram' : 'Watch on Instagram'} ↗
+                    </span>
+                  </p>
+                  <span className="sr-only"> (opens {yt ? 'YouTube' : 'Instagram'} in a new tab)</span>
+                </a>
+              </li>
+            );
+          })}
       </ul>
     </section>
   );

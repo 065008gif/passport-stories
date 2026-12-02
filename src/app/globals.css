@@ -2890,3 +2890,9 @@ footer.bg-ink {
   .culture-stage *, .culture-stage *::before { animation: none !important; transition: none !important; }
   .culture-copy { transform: none; }
 }
+
+/* Latest Reels cards: dark, readable captions on the bright gradients; YouTube Shorts in a red sunset */
+.reel-tag { background: rgba(24, 12, 44, 0.72); color: #fff4e6; }
+.reel-caption { background: rgba(24, 12, 44, 0.8); color: #fff8ef; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.reel-cta { color: #ffc24a; }
+.reel-yt { background: linear-gradient(170deg, #c81d4e 0%, #ff3d3d 45%, #ff8a3d 100%); }
