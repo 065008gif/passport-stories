@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { site } from '@/data/site';
 import { track, withUtm } from '@/lib/analytics';
 import type { InstaPost } from '@/lib/server/instagram';
-import { FEATURED } from '@/data/featured';
+import { FEATURED, type Featured } from '@/data/featured';
 
 /** The automatic Instagram feed (needs INSTAGRAM_TOKEN). Off: the hand-picked FEATURED cards show instead. */
 const SHOW_FEED = false;
@@ -77,6 +77,27 @@ export function SocialButtons() {
 export default function Reels() {
   const box = useRef<HTMLElement>(null);
   const [posts, setPosts] = useState<InstaPost[] | null>(null);
+  // the cards you manage at /admin > Reels (the built-in ones show until the saved list arrives)
+  const [items, setItems] = useState<Featured[]>(FEATURED);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        fetch('/api/featured')
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d: { items?: Featured[] } | null) => {
+            if (d?.items?.length) setItems(d.items);
+          })
+          .catch(() => {});
+      },
+      { rootMargin: '800px 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     const el = box.current;
@@ -149,9 +170,9 @@ export default function Reels() {
           ))}
 
         {(!SHOW_FEED || (posts && posts.length === 0)) &&
-          FEATURED.map((f, i) => {
+          items.map((f, i) => {
             const yt = f.kind === 'short';
-            const n = FEATURED.slice(0, i + 1).filter((x) => x.kind === f.kind).length;
+            const n = items.slice(0, i + 1).filter((x) => x.kind === f.kind).length;
             const label = f.kind === 'reel' ? 'Reel' : f.kind === 'post' ? 'Post' : 'Short';
             return (
               <li key={`${f.kind}-${i}`} className="w-[62vw] max-w-[260px] shrink-0 snap-start sm:w-auto sm:max-w-none">
@@ -162,13 +183,20 @@ export default function Reels() {
                   onClick={() => track('outbound_social_click', { platform: yt ? 'youtube' : 'instagram', placement: `reels-${f.kind}` })}
                   className={`${yt ? 'reel-yt' : 'sunset-sky'} relative flex aspect-[9/16] flex-col justify-between overflow-hidden rounded-3xl border-2 border-cream/15 p-4 transition-transform duration-300 hover:-translate-y-2 hover:rotate-1 hover:border-sun`}
                 >
-                  <span className="reel-tag kicker self-start rounded-full px-2.5 py-1">
+                  {f.thumb && (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={f.thumb} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+                      <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/25" />
+                    </>
+                  )}
+                  <span className="reel-tag kicker relative self-start rounded-full px-2.5 py-1">
                     {label} · {String(n).padStart(2, '0')}
                   </span>
-                  <span aria-hidden className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-paper text-ink shadow-lg">
+                  <span aria-hidden className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-paper text-ink shadow-lg">
                     {yt ? <YouTubeLogo className="h-9 w-9" body="#ff0000" /> : f.kind === 'post' ? <InstagramLogo className="h-8 w-8" /> : <span className="text-2xl leading-none">▶</span>}
                   </span>
-                  <p className="reel-caption rounded-xl p-3 text-sm font-semibold leading-snug">
+                  <p className="reel-caption relative rounded-xl p-3 text-sm font-semibold leading-snug">
                     {f.title}
                     <span className="reel-cta mt-1.5 block font-mono text-[10px] font-bold uppercase tracking-wider">
                       {yt ? 'Watch on YouTube' : f.kind === 'post' ? 'View on Instagram' : 'Watch on Instagram'} ↗

@@ -70,7 +70,36 @@ export default function AdminClient({ names }: { names: Record<string, string> }
   const [status, setStatus] = useState<{ signedIn: boolean; storage: string; passwordSet: boolean; usingDefaultPassword: boolean } | null>(null);
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [tab, setTab] = useState<'facts' | 'suggestions' | 'analytics' | 'setup'>('facts');
+  const [tab, setTab] = useState<'facts' | 'suggestions' | 'reels' | 'analytics' | 'setup'>('facts');
+  type Card = { kind: 'reel' | 'post' | 'short'; title: string; href: string; thumb?: string };
+  const [cards, setCards] = useState<Card[] | null>(null);
+  const [cardsNote, setCardsNote] = useState('');
+  const [saving, setSaving] = useState(false);
+  const loadCards = useCallback(async () => {
+    const r = await fetch('/api/admin/featured');
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) setCards(d.items);
+  }, []);
+  const editCard = (i: number, patch: Partial<Card>) => setCards((c) => (c ? c.map((x, j) => (j === i ? { ...x, ...patch } : x)) : c));
+  const moveCard = (i: number, d: number) =>
+    setCards((c) => {
+      if (!c || i + d < 0 || i + d >= c.length) return c;
+      const n = [...c];
+      [n[i], n[i + d]] = [n[i + d], n[i]];
+      return n;
+    });
+  const saveCards = async () => {
+    if (!cards) return;
+    setSaving(true);
+    setCardsNote('');
+    const r = await fetch('/api/admin/featured', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: cards }) });
+    const d = await r.json().catch(() => ({}));
+    setSaving(false);
+    if (r.ok) {
+      setCards(d.items);
+      setCardsNote('Saved. The home page shows the new cards within a minute.');
+    } else setCardsNote(d.error || 'Could not save.');
+  };
   const [sugs, setSugs] = useState<{ id: string; kind: string; suggestion: string; reason: string; email: string; status: 'new' | 'done'; created_at: string }[] | null>(null);
   const [setup, setSetup] = useState<{ storage: string; tables: Record<string, boolean>; adminPassword: boolean; ga4: boolean; instagram: { connected: boolean; posts: number; note: string }; siteUrl: string } | null>(null);
   const [facts, setFacts] = useState<{ pending: Fact[]; approved: Fact[]; rejected: Fact[] } | null>(null);
@@ -123,7 +152,8 @@ export default function AdminClient({ names }: { names: Record<string, string> }
     loadStats(days);
     loadSugs();
     loadSetup();
-  }, [status?.signedIn, days, loadFacts, loadStats, loadSugs, loadSetup]);
+    loadCards();
+  }, [status?.signedIn, days, loadFacts, loadStats, loadSugs, loadSetup, loadCards]);
 
   const signIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -193,6 +223,7 @@ export default function AdminClient({ names }: { names: Record<string, string> }
           [
             ['facts', `Facts${facts ? ` · ${facts.pending.length} waiting` : ''}`],
             ['suggestions', `Suggestions${sugs ? ` · ${sugs.filter((x) => x.status === 'new').length} new` : ''}`],
+            ['reels', 'Reels'],
             ['analytics', 'Analytics'],
             ['setup', 'Setup check'],
           ] as const
@@ -286,6 +317,50 @@ export default function AdminClient({ names }: { names: Record<string, string> }
         </div>
       )}
 
+      {/* --------------------------------- Reels ---------------------------------- */}
+      {tab === 'reels' && (
+        <div className="mt-6 max-w-3xl">
+          <h2 className="h-display text-2xl">Latest Reels on the home page</h2>
+          <p className="text-sm text-cream/65">
+            Paste the link of each reel, post or YouTube Short and write its title. Reels and posts need an Instagram link, Shorts a YouTube link. The thumbnail is optional: a full https:// image address.
+          </p>
+          {!cards && <p className="mt-4 font-mono text-sm text-cream/50">Loading…</p>}
+          <ol className="mt-4 space-y-3">
+            {cards?.map((c, i) => (
+              <li key={i} className={`${CARD} grid gap-2`}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-sm font-bold text-sun">Card {i + 1}</span>
+                  <select value={c.kind} onChange={(e) => editCard(i, { kind: e.target.value as Card['kind'] })} className="rounded-lg border-2 border-cream/25 bg-transparent px-2 py-1 text-sm font-bold" aria-label={`Card ${i + 1} type`}>
+                    <option value="reel" className="text-ink">Instagram Reel</option>
+                    <option value="post" className="text-ink">Instagram Post</option>
+                    <option value="short" className="text-ink">YouTube Short</option>
+                  </select>
+                  <span className="ml-auto flex gap-1">
+                    <button onClick={() => moveCard(i, -1)} disabled={i === 0} className="rounded-full border-2 border-cream/25 px-3 py-1 text-sm font-bold hover:border-sun disabled:opacity-30" aria-label="Move up">↑</button>
+                    <button onClick={() => moveCard(i, 1)} disabled={i === cards.length - 1} className="rounded-full border-2 border-cream/25 px-3 py-1 text-sm font-bold hover:border-sun disabled:opacity-30" aria-label="Move down">↓</button>
+                    <button onClick={() => setCards(cards.filter((_, j) => j !== i))} className="rounded-full border-2 border-cream/25 px-3 py-1 text-sm font-bold hover:border-tang" aria-label="Remove card">Remove</button>
+                  </span>
+                </div>
+                <input value={c.title} onChange={(e) => editCard(i, { title: e.target.value })} placeholder="Title, e.g. A school day in Japan" className="rounded-lg border-2 border-cream/25 bg-transparent px-3 py-2 text-sm" aria-label={`Card ${i + 1} title`} />
+                <input value={c.href} onChange={(e) => editCard(i, { href: e.target.value })} placeholder={c.kind === 'short' ? 'https://youtube.com/shorts/…' : 'https://www.instagram.com/reel/…'} className="rounded-lg border-2 border-cream/25 bg-transparent px-3 py-2 font-mono text-xs" aria-label={`Card ${i + 1} link`} />
+                <input value={c.thumb || ''} onChange={(e) => editCard(i, { thumb: e.target.value })} placeholder="Thumbnail image address (optional)" className="rounded-lg border-2 border-cream/25 bg-transparent px-3 py-2 font-mono text-xs" aria-label={`Card ${i + 1} thumbnail`} />
+              </li>
+            ))}
+          </ol>
+          {cards && (
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <button onClick={() => cards.length < 12 && setCards([...cards, { kind: 'reel', title: '', href: '' }])} className="rounded-full border-2 border-cream/25 px-4 py-2 text-sm font-bold hover:border-sun">
+                + Add a card
+              </button>
+              <button onClick={saveCards} disabled={saving} className="rounded-full bg-sun px-5 py-2 text-sm font-extrabold text-ink disabled:opacity-60">
+                {saving ? 'Saving…' : 'Save cards'}
+              </button>
+              {cardsNote && <span className="text-sm text-cream/80">{cardsNote}</span>}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* --------------------------------- Setup ---------------------------------- */}
       {tab === 'setup' && (
         <div className="mt-6 max-w-2xl">
@@ -302,6 +377,7 @@ export default function AdminClient({ names }: { names: Record<string, string> }
                 ['Table: settings (Instagram token renewal)', setup?.tables.settings, 'Run supabase/schema.sql again (it only adds what is missing).'],
                 ['Admin password set', setup?.adminPassword, 'Add ADMIN_PASSWORD in Vercel.'],
                 ['Google Analytics 4', setup?.ga4, 'Add NEXT_PUBLIC_GA_ID (G-XXXXXXXXXX) in Vercel, then redeploy.'],
+                ['Table: settings (Latest Reels cards)', setup?.tables.settings, 'Run supabase/schema.sql again (it only adds what is missing).'],
                 [`Instagram feed${setup?.instagram.connected ? ` (${setup.instagram.posts} latest posts)` : ''}`, setup?.instagram.connected, setup?.instagram.note || 'Add INSTAGRAM_TOKEN in Vercel, then redeploy.'],
               ] as const
             ).map(([label, ok, fix]) => (
@@ -327,6 +403,13 @@ export default function AdminClient({ names }: { names: Record<string, string> }
       {/* -------------------------------- Analytics -------------------------------- */}
       {tab === 'analytics' && (
         <div className="mt-6">
+          <p className="mb-3 text-sm text-cream/70">
+            These numbers come from the site&apos;s own database. Google Analytics 4 gets the same events
+            {setup?.ga4 ? ' (connected)' : ' once NEXT_PUBLIC_GA_ID is added'}:{' '}
+            <a href="https://analytics.google.com/analytics/web/#/realtime" target="_blank" rel="noopener noreferrer" className="font-bold text-sun underline">
+              open Google Analytics ↗
+            </a>
+          </p>
           <div className="flex flex-wrap items-center gap-2">
             <span className="kicker text-cream/70">Period</span>
             {[1, 7, 30, 90].map((n) => (

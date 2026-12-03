@@ -11,6 +11,8 @@ export interface Featured {
   kind: FeaturedKind;
   title: string;
   href: string;
+  /** an optional picture for the card (a full https:// image address) */
+  thumb?: string;
 }
 
 export const FEATURED: Featured[] = [
