@@ -6,7 +6,10 @@
  * browser console instead, which is handy for checking the tracking plan.
  */
 
-export const GA_ID = process.env.NEXT_PUBLIC_GA_ID || '';
+/** The site's Google Analytics 4 property (Passport Stories site). The ID is public by design: it appears in
+ *  every page's code. NEXT_PUBLIC_GA_ID in Vercel overrides it; on your own computer nothing is sent. */
+const SITE_GA_ID = 'G-8DPP078775';
+export const GA_ID = process.env.NEXT_PUBLIC_GA_ID || (process.env.NODE_ENV === 'production' ? SITE_GA_ID : '');
 
 /** The custom events in the tracking plan. */
 export type EventName =

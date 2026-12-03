@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { ADMIN_COOKIE, isAdmin, storageCheck, storeMode } from '@/lib/server/store';
 import { instagramStatus } from '@/lib/server/instagram';
+import { GA_ID } from '@/lib/analytics';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +14,7 @@ export async function GET() {
     storage: storeMode(),
     tables,
     adminPassword: Boolean(process.env.ADMIN_PASSWORD),
-    ga4: Boolean(process.env.NEXT_PUBLIC_GA_ID),
+    ga4: Boolean(GA_ID),
     instagram: await instagramStatus(),
     siteUrl: process.env.NEXT_PUBLIC_SITE_URL || '',
   });
