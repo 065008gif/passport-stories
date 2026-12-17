@@ -100,6 +100,36 @@ export default function AdminClient({ names }: { names: Record<string, string> }
       setCardsNote('Saved. The home page shows the new cards within a minute.');
     } else setCardsNote(d.error || 'Could not save.');
   };
+  const [upIdx, setUpIdx] = useState<number | null>(null);
+  const uploadThumb = async (i: number, file: File | undefined) => {
+    if (!file) return;
+    setUpIdx(i);
+    setCardsNote('');
+    try {
+      // Shrink big photos in the browser first so uploads stay small and fast.
+      let blob: Blob = file;
+      if (file.type !== 'image/webp' || file.size > 1.5e6) {
+        const bmp = await createImageBitmap(file);
+        const scale = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(bmp.width * scale);
+        cv.height = Math.round(bmp.height * scale);
+        cv.getContext('2d')?.drawImage(bmp, 0, 0, cv.width, cv.height);
+        blob = await new Promise<Blob>((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('resize'))), 'image/jpeg', 0.86));
+      }
+      const fd = new FormData();
+      fd.append('file', new File([blob], 'thumb.jpg', { type: blob.type || 'image/jpeg' }));
+      const r = await fetch('/api/admin/thumb', { method: 'POST', body: fd });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.url) {
+        editCard(i, { thumb: d.url });
+        setCardsNote(`Image added to card ${i + 1}. Click Save cards to publish it.`);
+      } else setCardsNote(d.error || 'Could not upload.');
+    } catch {
+      setCardsNote('Could not read that image. Try a JPG or PNG.');
+    }
+    setUpIdx(null);
+  };
   const [sugs, setSugs] = useState<{ id: string; kind: string; suggestion: string; reason: string; email: string; status: 'new' | 'done'; created_at: string }[] | null>(null);
   const [setup, setSetup] = useState<{ storage: string; tables: Record<string, boolean>; adminPassword: boolean; ga4: boolean; instagram: { connected: boolean; posts: number; note: string }; siteUrl: string } | null>(null);
   const [facts, setFacts] = useState<{ pending: Fact[]; approved: Fact[]; rejected: Fact[] } | null>(null);
@@ -344,6 +374,17 @@ export default function AdminClient({ names }: { names: Record<string, string> }
                 <input value={c.title} onChange={(e) => editCard(i, { title: e.target.value })} placeholder="Title, e.g. A school day in Japan" className="rounded-lg border-2 border-cream/25 bg-transparent px-3 py-2 text-sm" aria-label={`Card ${i + 1} title`} />
                 <input value={c.href} onChange={(e) => editCard(i, { href: e.target.value })} placeholder={c.kind === 'short' ? 'https://youtube.com/shorts/…' : 'https://www.instagram.com/reel/…'} className="rounded-lg border-2 border-cream/25 bg-transparent px-3 py-2 font-mono text-xs" aria-label={`Card ${i + 1} link`} />
                 <input value={c.thumb || ''} onChange={(e) => editCard(i, { thumb: e.target.value })} placeholder="Thumbnail image address (optional)" className="rounded-lg border-2 border-cream/25 bg-transparent px-3 py-2 font-mono text-xs" aria-label={`Card ${i + 1} thumbnail`} />
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className={`cursor-pointer rounded-full border-2 border-cream/25 px-4 py-1.5 text-sm font-bold hover:border-sun ${upIdx === i ? 'pointer-events-none opacity-60' : ''}`}>
+                    {upIdx === i ? 'Uploading…' : 'Upload image'}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { uploadThumb(i, e.target.files?.[0]); e.target.value = ''; }} />
+                  </label>
+                  {c.thumb && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img src={c.thumb} alt="" className="h-16 w-9 rounded-md object-cover" />
+                  )}
+                  {!c.thumb && c.kind === 'short' && <span className="text-xs text-cream/55">Left empty, a Short uses its YouTube thumbnail automatically.</span>}
+                </div>
               </li>
             ))}
           </ol>
