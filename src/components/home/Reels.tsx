@@ -174,6 +174,7 @@ export default function Reels() {
             const yt = f.kind === 'short';
             const n = items.slice(0, i + 1).filter((x) => x.kind === f.kind).length;
             const label = f.kind === 'reel' ? 'Reel' : f.kind === 'post' ? 'Post' : 'Short';
+            const thumb = f.thumb || (yt ? youtubeThumb(f.href) : '');
             return (
               <li key={`${f.kind}-${i}`} className="w-[62vw] max-w-[260px] shrink-0 snap-start sm:w-auto sm:max-w-none">
                 <a
@@ -183,10 +184,10 @@ export default function Reels() {
                   onClick={() => track('outbound_social_click', { platform: yt ? 'youtube' : 'instagram', placement: `reels-${f.kind}` })}
                   className={`${yt ? 'reel-yt' : 'sunset-sky'} relative flex aspect-[9/16] flex-col justify-between overflow-hidden rounded-3xl border-2 border-cream/15 p-4 transition-transform duration-300 hover:-translate-y-2 hover:rotate-1 hover:border-sun`}
                 >
-                  {f.thumb && (
+                  {thumb && (
                     <>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={f.thumb} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+                      <img src={thumb} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
                       <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/25" />
                     </>
                   )}
@@ -210,4 +211,10 @@ export default function Reels() {
       </ul>
     </section>
   );
+}
+
+/** YouTube's own thumbnail for a Shorts/watch/youtu.be link, used when a card has no thumbnail set. */
+function youtubeThumb(href: string): string {
+  const m = href.match(/(?:shorts\/|[?&]v=|youtu\.be\/|embed\/)([\w-]{11})/);
+  return m ? `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg` : '';
 }
